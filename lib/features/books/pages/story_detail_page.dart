@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:audioplayers/audioplayers.dart';
+import 'package:provider/provider.dart';
 
 import '../models/books.dart';
 import '../services/books_service.dart';
+import '../providers/story_player_provider.dart';
 
 class StoryDetailPage extends StatefulWidget {
   const StoryDetailPage({super.key, required this.story});
@@ -17,78 +18,25 @@ class _StoryDetailPageState extends State<StoryDetailPage> {
   static const String _robotId = '4f864132-2c3f-4fff-9811-19a840e93473';
 
   final BooksService _service = BooksService();
-  final AudioPlayer _player = AudioPlayer();
-  bool _isPlaying = false;
-  bool _isBusy = false;
+  bool _isRobotBusy = false;
   bool _isRobotReading = false;
   String? _error;
 
-  @override
-  void dispose() {
-    _player.dispose();
-    super.dispose();
-  }
-
   Future<void> _startPlayback() async {
-    setState(() {
-      _isBusy = true;
-      _error = null;
-    });
-    try {
-      final bytes = await _service.startPlayback(
-        robotId: _robotId,
-        storyId: widget.story.id,
-      );
-      if (bytes.isEmpty) {
-        throw Exception('Empty audio payload');
-      }
-      await _player.play(BytesSource(bytes));
-      setState(() => _isPlaying = true);
-    } catch (error) {
-      setState(() => _error = 'Playback start failed: $error');
-    } finally {
-      setState(() => _isBusy = false);
-    }
+    await context.read<StoryPlayerProvider>().playStory(widget.story);
   }
 
   Future<void> _stopPlayback() async {
-    setState(() {
-      _isBusy = true;
-      _error = null;
-    });
-    try {
-      await _service.stopPlayback(robotId: _robotId);
-      await _player.stop();
-      setState(() => _isPlaying = false);
-    } catch (error) {
-      setState(() => _error = 'Playback stop failed: $error');
-    } finally {
-      setState(() => _isBusy = false);
-    }
+    await context.read<StoryPlayerProvider>().stop();
   }
 
   Future<void> _nextPlayback() async {
-    setState(() {
-      _isBusy = true;
-      _error = null;
-    });
-    try {
-      final bytes = await _service.nextPlayback(robotId: _robotId);
-      if (bytes.isEmpty) {
-        throw Exception('Empty audio payload');
-      }
-      await _player.play(BytesSource(bytes));
-      setState(() => _isPlaying = true);
-    } catch (error) {
-      setState(() => _error = 'Playback next failed: $error');
-    } finally {
-      setState(() => _isBusy = false);
-    }
+    await context.read<StoryPlayerProvider>().next();
   }
 
   Future<void> _startRobotStory() async {
     setState(() {
-      _isBusy = true;
+      _isRobotBusy = true;
       _error = null;
     });
     try {
@@ -103,13 +51,13 @@ class _StoryDetailPageState extends State<StoryDetailPage> {
     } catch (error) {
       setState(() => _error = 'Robot start failed: $error');
     } finally {
-      setState(() => _isBusy = false);
+      setState(() => _isRobotBusy = false);
     }
   }
 
   Future<void> _stopRobotStory() async {
     setState(() {
-      _isBusy = true;
+      _isRobotBusy = true;
       _error = null;
     });
     try {
@@ -124,13 +72,16 @@ class _StoryDetailPageState extends State<StoryDetailPage> {
     } catch (error) {
       setState(() => _error = 'Robot stop failed: $error');
     } finally {
-      setState(() => _isBusy = false);
+      setState(() => _isRobotBusy = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final story = widget.story;
+    final player = context.watch<StoryPlayerProvider>();
+    final isCurrentStory = player.story?.id == story.id;
+    final isPlaying = isCurrentStory && player.isPlaying;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
@@ -210,11 +161,11 @@ class _StoryDetailPageState extends State<StoryDetailPage> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  if (_error != null)
+                  if (_error != null || player.error != null)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Text(
-                        _error!,
+                        _error ?? player.error!,
                         style: const TextStyle(color: Colors.redAccent),
                       ),
                     ),
@@ -222,25 +173,25 @@ class _StoryDetailPageState extends State<StoryDetailPage> {
                     children: [
                       Expanded(
                         child: ElevatedButton.icon(
-                          onPressed: _isBusy
+                          onPressed: player.isBusy
                               ? null
-                              : (_isPlaying ? _stopPlayback : _startPlayback),
+                              : (isPlaying ? _stopPlayback : _startPlayback),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: _isPlaying ? Colors.redAccent : const Color(0xFF3354F4),
+                            backgroundColor: isPlaying ? Colors.redAccent : const Color(0xFF3354F4),
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(vertical: 12),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
                           ),
-                          icon: Icon(_isPlaying ? Icons.stop_rounded : Icons.play_arrow_rounded),
-                          label: Text(_isPlaying ? 'Stop' : 'Play'),
+                          icon: Icon(isPlaying ? Icons.stop_rounded : Icons.play_arrow_rounded),
+                          label: Text(isPlaying ? 'Stop' : 'Play'),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: _isBusy ? null : _nextPlayback,
+                          onPressed: player.isBusy ? null : _nextPlayback,
                           style: OutlinedButton.styleFrom(
                             foregroundColor: const Color(0xFF3354F4),
                             side: const BorderSide(color: Color(0xFF3354F4)),
@@ -260,11 +211,12 @@ class _StoryDetailPageState extends State<StoryDetailPage> {
                     children: [
                       Expanded(
                         child: ElevatedButton.icon(
-                          onPressed: _isBusy
+                          onPressed: _isRobotBusy
                               ? null
                               : (_isRobotReading ? _stopRobotStory : _startRobotStory),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: _isRobotReading ? Colors.orange : const Color(0xFF5B7FFF),
+                            backgroundColor: _isRobotReading ? Colors.orange : const Color(
+                                0xFF4FB987),
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(vertical: 12),
                             shape: RoundedRectangleBorder(
@@ -273,6 +225,29 @@ class _StoryDetailPageState extends State<StoryDetailPage> {
                           ),
                           icon: Icon(_isRobotReading ? Icons.stop_circle_outlined : Icons.smart_toy_outlined),
                           label: Text(_isRobotReading ? 'Stop Robot' : 'Robot đọc'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      const Text(
+                        'Auto Next',
+                        style: TextStyle(fontSize: 12, color: Color(0xFF1B2B5A)),
+                      ),
+                      const SizedBox(width: 6),
+                      Transform.scale(
+                        scale: 0.85,
+                        child: Switch(
+                          value: player.autoNextEnabled,
+                          onChanged: player.isBusy
+                              ? null
+                              : (value) {
+                                  player.setAutoNext(value);
+                                },
+                          activeColor: const Color(0xFF3354F4),
                         ),
                       ),
                     ],

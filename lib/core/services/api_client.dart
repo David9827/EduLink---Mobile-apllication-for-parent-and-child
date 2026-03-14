@@ -4,16 +4,17 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
 import '../constants/app_constants.dart';
+import 'app_config.dart';
 import 'storage_service.dart';
 
 class ApiClient {
   ApiClient({http.Client? client, String? baseUrl, StorageService? storage})
       : _client = client ?? http.Client(),
-        _baseUrl = baseUrl ?? AppConstants.apiBaseUrl,
+        _baseUrlOverride = baseUrl,
         _storage = storage ?? StorageService();
 
   final http.Client _client;
-  final String _baseUrl;
+  final String? _baseUrlOverride;
   final StorageService _storage;
 
   Future<Map<String, dynamic>> getJson(String path, {bool withAuth = false}) async {
@@ -29,6 +30,20 @@ class ApiClient {
   }) async {
     final uri = _buildUri(path);
     final response = await _client.post(
+      uri,
+      headers: await _buildHeaders(withAuth: withAuth),
+      body: jsonEncode(body),
+    );
+    return _decodeResponse(response);
+  }
+
+  Future<Map<String, dynamic>> patchJson(
+    String path,
+    Map<String, dynamic> body, {
+    bool withAuth = false,
+  }) async {
+    final uri = _buildUri(path);
+    final response = await _client.patch(
       uri,
       headers: await _buildHeaders(withAuth: withAuth),
       body: jsonEncode(body),
@@ -62,7 +77,8 @@ class ApiClient {
 
   Uri _buildUri(String path) {
     final normalized = path.startsWith('/') ? path : '/$path';
-    return Uri.parse('$_baseUrl$normalized');
+    final baseUrl = _baseUrlOverride ?? AppConfig.apiBaseUrl;
+    return Uri.parse('$baseUrl$normalized');
   }
 
   Map<String, String> _baseHeaders() {

@@ -38,3 +38,49 @@ class Story {
     );
   }
 }
+
+class DraftStory {
+  const DraftStory({
+    required this.id,
+    required this.title,
+    required this.content,
+    required this.imgUrl,
+    required this.minAge,
+    required this.maxAge,
+    required this.status,
+    this.topicId,
+  });
+
+  final String id;
+  final String title;
+  final String content;
+  final String imgUrl;
+  final int minAge;
+  final int maxAge;
+  final String status;
+  final String? topicId;
+
+  factory DraftStory.fromJson(Map<String, dynamic> json) {
+    final segments = json['segments'];
+    String content = '';
+    if (segments is List) {
+      final parts = segments
+          .whereType<Map<String, dynamic>>()
+          .map((segment) => segment['content'] as String? ?? '')
+          .where((text) => text.trim().isNotEmpty)
+          .toList();
+      content = parts.join('\n\n');
+    }
+
+    return DraftStory(
+      id: json['id'] as String? ?? '',
+      title: json['title'] as String? ?? '',
+      content: content,
+      imgUrl: json['imgUrl'] as String? ?? '',
+      minAge: json['minAge'] as int? ?? 0,
+      maxAge: json['maxAge'] as int? ?? 0,
+      status: json['status'] as String? ?? 'DRAFT',
+      topicId: json['topicId'] as String?,
+    );
+  }
+}

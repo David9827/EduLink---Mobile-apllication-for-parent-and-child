@@ -5,7 +5,7 @@ import '../../schedule/pages/schedule_tab.dart';
 import '../../chats/pages/chats_page.dart';
 import '../../home/pages/home_tab.dart';
 import '../../profile/pages/profile_tab.dart';
-
+import '../../books/widgets/mini_player_bar.dart';
 
 class MainLayout extends StatefulWidget {
   const MainLayout({super.key});
@@ -15,20 +15,16 @@ class MainLayout extends StatefulWidget {
 }
 
 class _MainLayoutState extends State<MainLayout> {
-  // 1. Biến lưu vị trí tab hiện tại
   int _currentIndex = 0;
 
-  // 2. Danh sách các màn hình (Lưu ý: Không dùng const ở đây nếu các màn hình có dữ liệu động)
   final List<Widget> _pages = [
-    const HomeTab(),      // Tab 0
-    const ChatsTab(),     // Tab 1
-    const SchedulerTab(),// Tab 2
-    const BooksTab(),  // Tab 3
-    const ProfilesTab(),   // Tab 4
-
+    const HomeTab(),
+    const ChatsTab(),
+    const SchedulerTab(),
+    const BooksTab(),
+    const ProfilesTab(),
   ];
 
-  // Hàm xử lý khi bấm đổi tab
   void _onTabTapped(int index) {
     setState(() {
       _currentIndex = index;
@@ -38,13 +34,20 @@ class _MainLayoutState extends State<MainLayout> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // 3. PHẦN THÂN: Dùng IndexedStack thay vì gọi trực tiếp _pages[_currentIndex]
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _pages,
+      body: Stack(
+        children: [
+          IndexedStack(
+            index: _currentIndex,
+            children: _pages,
+          ),
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 16,
+            child: const MiniPlayerBar(),
+          ),
+        ],
       ),
-
-      // 4. THANH ĐIỀU HƯỚNG BÊN DƯỚI
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           boxShadow: [
@@ -58,9 +61,9 @@ class _MainLayoutState extends State<MainLayout> {
         child: BottomNavigationBar(
           currentIndex: _currentIndex,
           onTap: _onTabTapped,
-          type: BottomNavigationBarType.fixed, // Quan trọng: Giữ cho các icon không bị nhảy múa khi có > 3 tab
+          type: BottomNavigationBarType.fixed,
           backgroundColor: Colors.white,
-          selectedItemColor: const Color(0xFF4894FE), // Màu xanh đang dùng ở tab Home
+          selectedItemColor: const Color(0xFF4894FE),
           unselectedItemColor: Colors.grey,
           showSelectedLabels: true,
           showUnselectedLabels: true,
@@ -96,6 +99,3 @@ class _MainLayoutState extends State<MainLayout> {
     );
   }
 }
-
-
-

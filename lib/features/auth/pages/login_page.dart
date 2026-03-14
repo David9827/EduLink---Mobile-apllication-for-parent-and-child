@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../navibar/pages/navibar.dart';
 import '../providers/auth_provider.dart';
+import '../../profile/pages/settings_page.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -96,6 +97,18 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ),
               ],
+            ),
+          ),
+          Positioned(
+            top: 32,
+            left: 16,
+            child: IconButton(
+              icon: const Icon(Icons.settings, color: Colors.white),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const SettingsPage()),
+                );
+              },
             ),
           ),
           Align(

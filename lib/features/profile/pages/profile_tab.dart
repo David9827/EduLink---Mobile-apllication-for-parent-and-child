@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/profile_provider.dart';
+import '../../auth/providers/auth_provider.dart';
+import '../../auth/pages/login_page.dart';
 
 class ProfilesTab extends StatefulWidget {
   const ProfilesTab({super.key});
@@ -12,9 +14,8 @@ class ProfilesTab extends StatefulWidget {
 }
 
 class _ProfilesTabState extends State<ProfilesTab> {
-  // Khai b?o m?u s?c ch? ??o
-  final Color primaryBlue = const Color(0xFF4894FE); // M?u xanh t?m ??m c?a text v? n?t
-  final Color textGrey = const Color(0xFF7D7D7D); // M?u x?m c?a text ph?
+  final Color primaryBlue = const Color(0xFF4894FE);
+  final Color textGrey = const Color(0xFF7D7D7D);
 
   @override
   void initState() {
@@ -59,13 +60,11 @@ class _ProfilesTabState extends State<ProfilesTab> {
       body: SingleChildScrollView(
         child: Column(
           children: [
-            // 1. KHU VỰC ẢNH BÌA VÀ AVATAR (Dùng Stack để xếp chồng)
             SizedBox(
-              height: 300, // Tổng chiều cao của khu vực header này
+              height: 300,
               child: Stack(
                 alignment: Alignment.topCenter,
                 children: [
-                  // Ảnh bìa cắt lượn sóng
                   ClipPath(
                     clipper: CurveClipper(),
                     child: Container(
@@ -73,25 +72,22 @@ class _ProfilesTabState extends State<ProfilesTab> {
                       width: double.infinity,
                       decoration: const BoxDecoration(
                         image: DecorationImage(
-                          // Dùng ảnh nội thất làm cover
                           image: NetworkImage('https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?q=80&w=1000&auto=format&fit=crop'),
                           fit: BoxFit.cover,
                         ),
                       ),
                     ),
                   ),
-
-                  // Avatar nằm đè lên ranh giới (Positioned đẩy xuống dưới)
                   Positioned(
-                    top: 160, // Căn vị trí từ trên xuống sao cho nửa trên nửa dưới
+                    top: 160,
                     child: Container(
-                      padding: const EdgeInsets.all(4), // Độ dày của viền trắng
+                      padding: const EdgeInsets.all(4),
                       decoration: const BoxDecoration(
                         color: Colors.white,
                         shape: BoxShape.circle,
                       ),
                       child: Container(
-                        padding: const EdgeInsets.all(3), // Độ dày của viền xanh nhạt
+                        padding: const EdgeInsets.all(3),
                         decoration: BoxDecoration(
                           color: Colors.white,
                           shape: BoxShape.circle,
@@ -111,8 +107,6 @@ class _ProfilesTabState extends State<ProfilesTab> {
                 ],
               ),
             ),
-
-            // 2. THÔNG TIN NGƯỜI DÙNG
             Text(
               profile?.fullName ?? 'Unknown User',
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: primaryBlue),
@@ -132,8 +126,6 @@ class _ProfilesTabState extends State<ProfilesTab> {
               ],
             ),
             const SizedBox(height: 25),
-
-            // 3. CHỈ SỐ (Followers, Following, Likes)
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
@@ -143,8 +135,6 @@ class _ProfilesTabState extends State<ProfilesTab> {
               ],
             ),
             const SizedBox(height: 25),
-
-            // 4. NÚT BẤM (Edit profile & Add friends)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Row(
@@ -179,21 +169,44 @@ class _ProfilesTabState extends State<ProfilesTab> {
                 ],
               ),
             ),
+            const SizedBox(height: 15),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    await context.read<AuthProvider>().signOut();
+                    if (!context.mounted) return;
+                    Navigator.of(context).pushNamedAndRemoveUntil(
+                      LoginPage.routeName,
+                      (route) => false,
+                    );
+                  },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.redAccent,
+                    side: const BorderSide(color: Colors.redAccent),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  icon: const Icon(Icons.logout),
+                  label: const Text('Logout'),
+                ),
+              ),
+            ),
             const SizedBox(height: 30),
-
-            // 5. TABS (Photos & Likes) VÀ LƯỚI ẢNH (Dùng DefaultTabController)
             SizedBox(
-              height: 400, // Cấp chiều cao cố định cho khu vực Tab để GridView không bị lỗi bọc
+              height: 400,
               child: DefaultTabController(
                 length: 2,
                 child: Column(
                   children: [
                     TabBar(
-                      indicatorColor: primaryBlue, // Màu gạch chân
-                      labelColor: primaryBlue, // Màu chữ khi chọn
-                      unselectedLabelColor: textGrey, // Màu chữ khi không chọn
+                      indicatorColor: primaryBlue,
+                      labelColor: primaryBlue,
+                      unselectedLabelColor: textGrey,
                       labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                      dividerColor: Colors.grey.shade300, // Vạch kẻ mờ dưới tab
+                      dividerColor: Colors.grey.shade300,
                       tabs: const [
                         Tab(text: 'Photos'),
                         Tab(text: 'Likes'),
@@ -202,9 +215,7 @@ class _ProfilesTabState extends State<ProfilesTab> {
                     Expanded(
                       child: TabBarView(
                         children: [
-                          // Tab 1: Photos (Lưới ảnh)
                           _buildPhotoGrid(),
-                          // Tab 2: Likes (Chỉ là text mẫu)
                           const Center(child: Text('No liked photos yet.')),
                         ],
                       ),
@@ -219,7 +230,6 @@ class _ProfilesTabState extends State<ProfilesTab> {
     );
   }
 
-  // --- Hàm hỗ trợ tạo cột chỉ số ---
   Widget _buildStatColumn(String number, String label) {
     return Column(
       children: [
@@ -236,9 +246,7 @@ class _ProfilesTabState extends State<ProfilesTab> {
     );
   }
 
-  // --- Hàm hỗ trợ tạo lưới ảnh (GridView) ---
   Widget _buildPhotoGrid() {
-    // Danh sách link ảnh nội thất mẫu
     final List<String> imageUrls = [
       'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?q=80&w=400&auto=format&fit=crop',
       'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?q=80&w=400&auto=format&fit=crop',
@@ -248,12 +256,12 @@ class _ProfilesTabState extends State<ProfilesTab> {
 
     return GridView.builder(
       padding: const EdgeInsets.all(20),
-      physics: const BouncingScrollPhysics(), // Hiệu ứng nảy khi cuộn
+      physics: const BouncingScrollPhysics(),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3, // 3 cột
-        crossAxisSpacing: 10, // Khoảng cách ngang
-        mainAxisSpacing: 10, // Khoảng cách dọc
-        childAspectRatio: 0.8, // Tỉ lệ khung hình (ép ảnh thành hình chữ nhật đứng giống thiết kế)
+        crossAxisCount: 3,
+        crossAxisSpacing: 10,
+        mainAxisSpacing: 10,
+        childAspectRatio: 0.8,
       ),
       itemCount: imageUrls.length,
       itemBuilder: (context, index) {
@@ -269,22 +277,16 @@ class _ProfilesTabState extends State<ProfilesTab> {
   }
 }
 
-// ==========================================
-// CÔNG CỤ CẮT LƯỢN SÓNG (CustomClipper)
-// ==========================================
 class CurveClipper extends CustomClipper<Path> {
   @override
   Path getClip(Size size) {
     var path = Path();
-    path.lineTo(0, size.height - 40); // Điểm bắt đầu bên trái (cách đáy 40px)
-
-    // Vẽ đường cong lõm vào giữa
+    path.lineTo(0, size.height - 40);
     var controlPoint = Offset(size.width / 2, size.height - 100);
     var endPoint = Offset(size.width, size.height - 40);
-
     path.quadraticBezierTo(controlPoint.dx, controlPoint.dy, endPoint.dx, endPoint.dy);
-    path.lineTo(size.width, 0); // Vẽ lên góc trên phải
-    path.close(); // Đóng đường vẽ
+    path.lineTo(size.width, 0);
+    path.close();
     return path;
   }
 

@@ -41,7 +41,7 @@ class AuthService {
   }
 
   Future<void> signOut() async {
-    await _client.postJson('/auth/logout', <String, dynamic>{});
+    await _client.postJson('/auth/logout', <String, dynamic>{}, withAuth: true);
     await _storage.removeString(AppConstants.accessTokenKey);
     await _storage.removeString(AppConstants.refreshTokenKey);
   }

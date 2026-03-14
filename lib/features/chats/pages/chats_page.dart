@@ -11,14 +11,10 @@ class ChatsTab extends StatefulWidget {
 }
 
 class _ChatsTabState extends State<ChatsTab> {
-  // Mã màu chuẩn từ thiết kế
+  // Màu chuẩn từ thiết kế
   final Color primaryBlue = const Color(0xFF3369FF);
   final Color botBubbleColor = const Color(0xFFEFEFEF);
   final Color textDark = const Color(0xFF333333);
-  final Color textGrey = const Color(0xFF8E8E8E);
-
-  // Dữ liệu tin nhắn giả lập (Giống hệt trong ảnh của bạn)
-  
 
   @override
   void initState() {
@@ -40,7 +36,7 @@ class _ChatsTabState extends State<ChatsTab> {
       appBar: _buildAppBar(),
       body: Column(
         children: [
-          // 1. DANH SÁCH TIN NHẮN
+          // 1. Danh sách tin nhắn
           Expanded(
             child: Builder(
               builder: (context) {
@@ -71,45 +67,55 @@ class _ChatsTabState extends State<ChatsTab> {
                 }
 
                 final messages = provider.messages;
-                return ListView.builder(
-                  padding: const EdgeInsets.only(top: 20, bottom: 20),
-                  itemCount: messages.length,
-                  itemBuilder: (context, index) {
-                    final message = messages[index];
-                    return _buildMessageBubble(
-                      text: message.content,
-                      isMe: message.isUser,
-                    );
+                return RefreshIndicator(
+                  triggerMode: RefreshIndicatorTriggerMode.anywhere,
+                  onRefresh: () {
+                    return context.read<ChatsProvider>().loadMessages(
+                          robotId: '4f864132-2c3f-4fff-9811-19a840e93473',
+                          page: 0,
+                          size: 20,
+                        );
                   },
+                  child: ListView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.only(top: 20, bottom: 20),
+                    itemCount: messages.length,
+                    itemBuilder: (context, index) {
+                      final message = messages[index];
+                      return _buildMessageBubble(
+                        text: message.content,
+                        isMe: message.isUser,
+                      );
+                    },
+                  ),
                 );
               },
             ),
           ),
 
-          // 2. THANH NHẬP VĂN BẢN (Nổi lơ lửng)
+          // 2. Thanh nhập văn bản
           _buildBottomInput(),
         ],
       ),
     );
   }
 
-  // --- WIDGET APPBAR TÙY CHỈNH ---
+  // --- AppBar ---
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
       backgroundColor: Colors.white,
       elevation: 0,
-      scrolledUnderElevation: 0, // Chống đổi màu nền khi cuộn trên Flutter 3+
+      scrolledUnderElevation: 0,
       leading: IconButton(
         icon: const Icon(Icons.arrow_back, color: Colors.black87),
         onPressed: () {},
       ),
       title: Row(
         children: [
-          // Avatar Bot trên AppBar
           const CircleAvatar(
             backgroundColor: Colors.transparent,
             radius: 18,
-            backgroundImage: NetworkImage('https://cdn-icons-png.flaticon.com/512/4712/4712139.png'), // Icon bot mẫu
+            backgroundImage: NetworkImage('https://cdn-icons-png.flaticon.com/512/4712/4712139.png'),
           ),
           const SizedBox(width: 10),
           Column(
@@ -146,15 +152,14 @@ class _ChatsTabState extends State<ChatsTab> {
     );
   }
 
-  // --- WIDGET BONG BÓNG CHAT ---
+  // --- Message bubble ---
   Widget _buildMessageBubble({required String text, required bool isMe}) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
       child: Row(
         mainAxisAlignment: isMe ? MainAxisAlignment.end : MainAxisAlignment.start,
-        crossAxisAlignment: CrossAxisAlignment.end, // Căn đáy để avatar bot ngang với đuôi bong bóng
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          // Nếu là bot thì hiện Avatar nhỏ bên cạnh
           if (!isMe) ...[
             const CircleAvatar(
               radius: 12,
@@ -163,9 +168,7 @@ class _ChatsTabState extends State<ChatsTab> {
             ),
             const SizedBox(width: 8),
           ],
-
-          // Khối bong bóng chat
-          Flexible( // Giúp chữ tự động xuống dòng khi quá dài
+          Flexible(
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
               decoration: BoxDecoration(
@@ -173,7 +176,6 @@ class _ChatsTabState extends State<ChatsTab> {
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(20),
                   topRight: const Radius.circular(20),
-                  // Điểm mấu chốt: isMe thì vuông góc dưới-phải, bot thì vuông góc dưới-trái
                   bottomLeft: isMe ? const Radius.circular(20) : const Radius.circular(0),
                   bottomRight: isMe ? const Radius.circular(0) : const Radius.circular(20),
                 ),
@@ -183,34 +185,31 @@ class _ChatsTabState extends State<ChatsTab> {
                 style: TextStyle(
                   color: isMe ? Colors.white : textDark,
                   fontSize: 15,
-                  height: 1.4, // Tạo khoảng cách giữa các dòng chữ cho dễ nhìn
+                  height: 1.4,
                 ),
               ),
             ),
           ),
-
-          // Giữ khoảng trống bên phải cho tin nhắn của bot để không chạm viền màn hình
           if (!isMe) const SizedBox(width: 40),
-          if (isMe) const SizedBox(width: 20), // Khoảng trống nhỏ bên trái cho tin nhắn user
+          if (isMe) const SizedBox(width: 20),
         ],
       ),
     );
   }
 
-  // --- WIDGET THANH NHẬP VĂN BẢN (Nổi lơ lửng) ---
+  // --- Bottom input ---
   Widget _buildBottomInput() {
     return Container(
-      // Đẩy thanh chat lên một chút và tạo viền lề
       margin: const EdgeInsets.fromLTRB(20, 10, 20, 30),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 5),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(30), // Bo tròn thành hình viên thuốc
+        borderRadius: BorderRadius.circular(30),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.08),
             blurRadius: 20,
-            offset: const Offset(0, 5), // Đổ bóng mờ xuống dưới
+            offset: const Offset(0, 5),
           ),
         ],
       ),
@@ -221,7 +220,7 @@ class _ChatsTabState extends State<ChatsTab> {
               decoration: InputDecoration(
                 hintText: 'Write your message',
                 hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 15),
-                border: InputBorder.none, // Xóa gạch chân mặc định của TextField
+                border: InputBorder.none,
               ),
             ),
           ),

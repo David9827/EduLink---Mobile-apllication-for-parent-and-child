@@ -14,6 +14,21 @@ class BooksService {
     return _mapStories(raw);
   }
 
+  Future<List<Story>> fetchStoriesByStatus(String status) async {
+    final response = await _client.getJson('/stories?status=$status');
+    final raw = _extractItems(response);
+    return _mapStories(raw);
+  }
+
+  Future<DraftStory> fetchDraftById(String storyId) async {
+    final response = await _client.getJson('/stories/drafts/$storyId');
+    final data = response['data'];
+    if (data is Map<String, dynamic>) {
+      return DraftStory.fromJson(data);
+    }
+    return DraftStory.fromJson(<String, dynamic>{});
+  }
+
   Future<List<Story>> searchStories(String query) async {
     final encoded = Uri.encodeQueryComponent(query);
     final response = await _client.getJson('/stories/search?query=$encoded&status=PUBLISHED');
@@ -70,6 +85,57 @@ class BooksService {
         'type': type,
         'storyId': storyId,
         'commandPresent': commandPresent,
+      },
+    );
+  }
+
+  Future<void> createStory({
+    required String title,
+    required String content,
+    required String topicId,
+    required int minAge,
+    required int maxAge,
+    required String imgUrl,
+    required String status,
+    required int maxSegmentChars,
+  }) async {
+    await _client.postJson(
+      '/stories',
+      {
+        'title': title,
+        'content': content,
+        'topicId': topicId,
+        'minAge': minAge,
+        'maxAge': maxAge,
+        'imgUrl': imgUrl,
+        'status': status,
+        'maxSegmentChars': maxSegmentChars,
+      },
+    );
+  }
+
+  Future<void> updateDraft({
+    required String storyId,
+    required String title,
+    required String content,
+    required String topicId,
+    required int minAge,
+    required int maxAge,
+    required String imgUrl,
+    required String status,
+    required int maxSegmentChars,
+  }) async {
+    await _client.patchJson(
+      '/stories/drafts/$storyId',
+      {
+        'title': title,
+        'content': content,
+        'topicId': topicId,
+        'minAge': minAge,
+        'maxAge': maxAge,
+        'imgUrl': imgUrl,
+        'status': status,
+        'maxSegmentChars': maxSegmentChars,
       },
     );
   }

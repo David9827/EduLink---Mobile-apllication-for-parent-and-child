@@ -7,6 +7,8 @@ import 'package:intl/intl.dart';
 import '../models/books.dart';
 import '../providers/books_provider.dart';
 import 'story_detail_page.dart';
+import 'add_story_page.dart';
+import 'story_list_page.dart';
 
 class BooksTab extends StatefulWidget {
   const BooksTab({super.key});
@@ -80,7 +82,10 @@ class _BooksTabState extends State<BooksTab> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Icon(Icons.menu, color: Colors.white, size: 28),
+                          GestureDetector(
+                            onTap: () => _openMenu(context),
+                            child: const Icon(Icons.menu, color: Colors.white, size: 30),
+                          ),
                           const Text(
                             'Reading App',
                             style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
@@ -142,7 +147,7 @@ class _BooksTabState extends State<BooksTab> {
                 ),
               ],
             ),
-            const SizedBox(height: 45),
+            const SizedBox(height: 55),
             Wrap(
               alignment: WrapAlignment.center,
               spacing: 12,
@@ -154,7 +159,7 @@ class _BooksTabState extends State<BooksTab> {
                 _buildFilterButton('1-8 age', _selectedAgeFilter == 1, () {
                   setState(() => _selectedAgeFilter = 1);
                 }),
-                _buildFilterButton('8-14 age', _selectedAgeFilter == 2, () {
+                _buildFilterButton('9-16 age', _selectedAgeFilter == 2, () {
                   setState(() => _selectedAgeFilter = 2);
                 }),
                 _buildFilterButton('18+', _selectedAgeFilter == 3, () {
@@ -186,6 +191,114 @@ class _BooksTabState extends State<BooksTab> {
         provider.searchStories(query);
       }
     });
+  }
+
+  Future<void> _openMenu(BuildContext context) async {
+    final selection = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return Container(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 12),
+              _buildMenuItem(
+                icon: Icons.add_circle_outline,
+                label: 'Thêm truyện',
+                value: 'add',
+              ),
+              _buildMenuItem(
+                icon: Icons.edit_note_outlined,
+                label: 'Bản nháp',
+                value: 'drafts',
+              ),
+              _buildMenuItem(
+                icon: Icons.archive_outlined,
+                label: 'Lưu trữ',
+                value: 'archived',
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (!mounted || selection == null) return;
+
+    if (selection == 'add') {
+      final created = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => const AddStoryPage(),
+        ),
+      );
+      if (created == true && mounted) {
+        context.read<BooksProvider>().loadStories();
+      }
+      return;
+    }
+
+    if (selection == 'drafts') {
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => const StoryListPage(
+            title: 'Bản nháp',
+            status: 'DRAFT',
+          ),
+        ),
+      );
+      return;
+    }
+
+    if (selection == 'archived') {
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => const StoryListPage(
+            title: 'Lưu trữ',
+            status: 'ARCHIVED',
+          ),
+        ),
+      );
+    }
+  }
+
+  Widget _buildMenuItem({
+    required IconData icon,
+    required String label,
+    required String value,
+  }) {
+    return InkWell(
+      onTap: () => Navigator.of(context).pop(value),
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+        child: Row(
+          children: [
+            Icon(icon, color: const Color(0xFF3354F4)),
+            const SizedBox(width: 12),
+            Text(
+              label,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            ),
+            const Spacer(),
+            const Icon(Icons.chevron_right, color: Colors.grey),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildFilterButton(String text, bool isActive, VoidCallback onTap) {
@@ -221,7 +334,7 @@ class _BooksTabState extends State<BooksTab> {
       return stories.where((story) => story.minAge <= 8 && story.maxAge >= 1).toList();
     }
     if (_selectedAgeFilter == 2) {
-      return stories.where((story) => story.minAge <= 14 && story.maxAge >= 8).toList();
+      return stories.where((story) => story.minAge >= 9 && story.maxAge <= 16).toList();
     }
     return stories.where((story) => story.minAge <= 99 && story.maxAge >= 14).toList();
   }

@@ -3,11 +3,12 @@ import 'dart:convert';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../constants/app_constants.dart';
+import 'app_config.dart';
 
 class WebSocketClient {
-  WebSocketClient({String? url}) : _url = url ?? AppConstants.wsRobotUrl;
+  WebSocketClient({String? url}) : _urlOverride = url;
 
-  final String _url;
+  final String? _urlOverride;
   WebSocketChannel? _channel;
 
   bool get isConnected => _channel != null;
@@ -20,7 +21,8 @@ class WebSocketClient {
     if (_channel != null) {
       return;
     }
-    _channel = WebSocketChannel.connect(Uri.parse(_url));
+    final url = _urlOverride ?? AppConfig.wsRobotUrl;
+    _channel = WebSocketChannel.connect(Uri.parse(url));
   }
 
   void send(dynamic data) {
