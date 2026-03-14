@@ -1,0 +1,126 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:http/http.dart' as http;
+
+import '../constants/app_constants.dart';
+import 'storage_service.dart';
+
+class ApiClient {
+  ApiClient({http.Client? client, String? baseUrl, StorageService? storage})
+      : _client = client ?? http.Client(),
+        _baseUrl = baseUrl ?? AppConstants.apiBaseUrl,
+        _storage = storage ?? StorageService();
+
+  final http.Client _client;
+  final String _baseUrl;
+  final StorageService _storage;
+
+  Future<Map<String, dynamic>> getJson(String path, {bool withAuth = false}) async {
+    final uri = _buildUri(path);
+    final response = await _client.get(uri, headers: await _buildHeaders(withAuth: withAuth));
+    return _decodeResponse(response);
+  }
+
+  Future<Map<String, dynamic>> postJson(
+    String path,
+    Map<String, dynamic> body, {
+    bool withAuth = false,
+  }) async {
+    final uri = _buildUri(path);
+    final response = await _client.post(
+      uri,
+      headers: await _buildHeaders(withAuth: withAuth),
+      body: jsonEncode(body),
+    );
+    return _decodeResponse(response);
+  }
+
+  Future<Uint8List> postBytes(
+    String path,
+    Map<String, dynamic> body, {
+    bool withAuth = false,
+  }) async {
+    final uri = _buildUri(path);
+    final headers = await _buildHeaders(withAuth: withAuth);
+    headers['Accept'] = '*/*';
+    final response = await _client.post(
+      uri,
+      headers: headers,
+      body: jsonEncode(body),
+    );
+    final status = response.statusCode;
+    if (status >= 200 && status < 300) {
+      return response.bodyBytes;
+    }
+    throw ApiException(
+      statusCode: status,
+      message: 'Request failed',
+      body: response.body,
+    );
+  }
+
+  Uri _buildUri(String path) {
+    final normalized = path.startsWith('/') ? path : '/$path';
+    return Uri.parse('$_baseUrl$normalized');
+  }
+
+  Map<String, String> _baseHeaders() {
+    return {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    };
+  }
+
+  Future<Map<String, String>> _buildHeaders({required bool withAuth}) async {
+    final headers = _baseHeaders();
+    if (!withAuth) {
+      return headers;
+    }
+    final token = await _storage.readString(AppConstants.accessTokenKey);
+    if (token != null && token.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $token';
+    }
+    return headers;
+  }
+
+  Map<String, dynamic> _decodeResponse(http.Response response) {
+    final status = response.statusCode;
+    if (status >= 200 && status < 300) {
+      if (response.body.isEmpty) {
+        return <String, dynamic>{};
+      }
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) {
+        return decoded;
+      }
+      return <String, dynamic>{'data': decoded};
+    }
+
+    throw ApiException(
+      statusCode: status,
+      message: 'Request failed',
+      body: response.body,
+    );
+  }
+
+  void dispose() {
+    _client.close();
+  }
+}
+
+class ApiException implements Exception {
+  ApiException({required this.statusCode, required this.message, this.body});
+
+  final int statusCode;
+  final String message;
+  final String? body;
+
+  @override
+  String toString() {
+    if (body == null || body!.isEmpty) {
+      return 'ApiException($statusCode): $message';
+    }
+    return 'ApiException($statusCode): $message - $body';
+  }
+}

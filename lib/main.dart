@@ -1,0 +1,26 @@
+import 'package:edtech_app/features/profile/pages/profile_tab.dart';
+import 'package:edtech_app/features/profile/providers/profile_provider.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import 'app.dart';
+import 'features/auth/providers/auth_provider.dart';
+import 'features/books/providers/books_provider.dart';
+import 'features/chats/providers/chats_provider.dart';
+
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => BooksProvider()),
+        ChangeNotifierProvider(create: (_) => ChatsProvider()),
+        ChangeNotifierProvider(create: (_) => BooksProvider()),
+        ChangeNotifierProvider(create: (_) => ProfilesProvider()),
+      ],
+      child: const App(),
+    ),
+  );
+}
