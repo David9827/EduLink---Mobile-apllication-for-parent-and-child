@@ -7,6 +7,7 @@ import 'features/auth/pages/login_page.dart';
 import 'features/books/pages/BooksTab.dart';
 import 'features/chats/pages/chats_page.dart';
 import 'features/navibar/pages/navibar.dart';
+import 'features/profile/pages/edit_profile_page.dart';
 import 'features/profile/pages/profile_tab.dart';
 import 'features/schedule/pages/schedule_tab.dart';
 import 'shared/themes/app_theme.dart';
@@ -28,6 +29,7 @@ class App extends StatelessWidget {
         SchedulerTab.routeName: (_) => const SchedulerTab(),
         BooksTab.routeName: (_) => const BooksTab(),
         ProfilesTab.routeName: (_) => const ProfilesTab(),
+        EditProfilePage.routeName: (_) => const EditProfilePage(),
       },
     );
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/profile_provider.dart';
+import 'edit_profile_page.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../auth/pages/login_page.dart';
 
@@ -79,7 +80,7 @@ class _ProfilesTabState extends State<ProfilesTab> {
                     ),
                   ),
                   Positioned(
-                    top: 160,
+                    top: 150,
                     child: Container(
                       padding: const EdgeInsets.all(4),
                       decoration: const BoxDecoration(
@@ -94,7 +95,7 @@ class _ProfilesTabState extends State<ProfilesTab> {
                           border: Border.all(color: const Color(0xFF4894FE), width: 1.5),
                         ),
                         child: CircleAvatar(
-                          radius: 55,
+                          radius: 65,
                           backgroundImage: NetworkImage(
                             (profile?.avatarUrl ?? '').isNotEmpty
                                 ? profile!.avatarUrl
@@ -107,16 +108,33 @@ class _ProfilesTabState extends State<ProfilesTab> {
                 ],
               ),
             ),
-            Text(
-              profile?.fullName ?? 'Unknown User',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: primaryBlue),
+            Center(
+              child: Column(
+                children: [
+                  Text(
+                    _buildDisplayName(profile?.fullName),
+                    style: TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.bold,
+                      color: primaryBlue,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  if (_hasRole(profile?.role))
+                    Text(
+                      '(${profile!.role.trim()})',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: textGrey,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                ],
+              ),
             ),
             const SizedBox(height: 5),
-            Text(
-              profile?.role ?? '',
-              style: TextStyle(fontSize: 14, color: textGrey),
-            ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -124,6 +142,15 @@ class _ProfilesTabState extends State<ProfilesTab> {
                 const SizedBox(width: 4),
                 Text(profile?.email ?? '', style: TextStyle(color: textGrey, fontSize: 14)),
               ],
+            ),
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 32),
+              child: Text(
+                _buildBioText(profile?.bio, profile?.fullName),
+                style: TextStyle(color: textGrey, fontSize: 13, height: 1.4),
+                textAlign: TextAlign.center,
+              ),
             ),
             const SizedBox(height: 25),
             Row(
@@ -141,7 +168,9 @@ class _ProfilesTabState extends State<ProfilesTab> {
                 children: [
                   Expanded(
                     child: ElevatedButton(
-                      onPressed: () {},
+                      onPressed: () {
+                        Navigator.of(context).pushNamed(EditProfilePage.routeName);
+                      },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: primaryBlue,
                         foregroundColor: Colors.white,
@@ -274,6 +303,25 @@ class _ProfilesTabState extends State<ProfilesTab> {
         );
       },
     );
+  }
+
+  String _buildDisplayName(String? name) {
+    return (name == null || name.trim().isEmpty) ? 'Unknown User' : name.trim();
+  }
+
+  bool _hasRole(String? role) {
+    return role != null && role.trim().isNotEmpty;
+  }
+
+  String _buildBioText(String? bio, String? name) {
+    final bioText = bio == null ? '' : bio.trim();
+    if (bioText.isNotEmpty) {
+      return bioText;
+    }
+    if (name == null || name.trim().isEmpty) {
+      return 'No bio yet. Share a short intro about yourself.';
+    }
+    return 'Hello! I am ${name.trim()}. I love learning and connecting with others.';
   }
 }
 

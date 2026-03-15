@@ -19,12 +19,11 @@ class StoryPlayerProvider extends ChangeNotifier {
     });
   }
 
-  static const String robotId = '4f864132-2c3f-4fff-9811-19a840e93473';
-
   final BooksService _service;
   final AudioPlayer _player = AudioPlayer();
 
   Story? _story;
+  String? _robotId;
   bool _isPlaying = false;
   bool _isBusy = false;
   bool _autoNextEnabled = true;
@@ -36,8 +35,9 @@ class StoryPlayerProvider extends ChangeNotifier {
   bool get autoNextEnabled => _autoNextEnabled;
   String? get error => _error;
 
-  Future<void> playStory(Story story) async {
+  Future<void> playStory(Story story, {required String robotId}) async {
     _story = story;
+    _robotId = robotId;
     _setBusy(true);
     _error = null;
     try {
@@ -58,11 +58,15 @@ class StoryPlayerProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> next() async {
+  Future<void> next({String? robotId}) async {
     _setBusy(true);
     _error = null;
     try {
-      final bytes = await _service.nextPlayback(robotId: robotId);
+      final resolvedRobotId = robotId ?? _robotId;
+      if (resolvedRobotId == null || resolvedRobotId.isEmpty) {
+        throw Exception('Robot not selected');
+      }
+      final bytes = await _service.nextPlayback(robotId: resolvedRobotId);
       if (bytes.isEmpty) {
         throw Exception('Empty audio payload');
       }
@@ -76,11 +80,15 @@ class StoryPlayerProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> stop() async {
+  Future<void> stop({String? robotId}) async {
     _setBusy(true);
     _error = null;
     try {
-      await _service.stopPlayback(robotId: robotId);
+      final resolvedRobotId = robotId ?? _robotId;
+      if (resolvedRobotId == null || resolvedRobotId.isEmpty) {
+        throw Exception('Robot not selected');
+      }
+      await _service.stopPlayback(robotId: resolvedRobotId);
       await _player.stop();
       _isPlaying = false;
     } catch (error) {

@@ -10,10 +10,12 @@ class RobotsProvider extends ChangeNotifier {
   final RobotService _service;
 
   List<Robot> _robots = const [];
+  String? _selectedRobotId;
   bool _isLoading = false;
   String? _error;
 
   List<Robot> get robots => _robots;
+  String? get selectedRobotId => _selectedRobotId;
   bool get isLoading => _isLoading;
   String? get error => _error;
 
@@ -23,6 +25,15 @@ class RobotsProvider extends ChangeNotifier {
 
     try {
       _robots = await _service.fetchMyRobots();
+      if (_robots.isNotEmpty) {
+        final stillValid = _selectedRobotId != null &&
+            _robots.any((robot) => robot.id == _selectedRobotId);
+        if (!stillValid) {
+          _selectedRobotId = _robots.first.id;
+        }
+      } else {
+        _selectedRobotId = null;
+      }
     } on ApiException catch (error) {
       _error = error.toString();
     } catch (error) {
@@ -30,6 +41,12 @@ class RobotsProvider extends ChangeNotifier {
     }
 
     _setLoading(false);
+  }
+
+  void selectRobot(Robot robot) {
+    if (robot.id.isEmpty || robot.id == _selectedRobotId) return;
+    _selectedRobotId = robot.id;
+    notifyListeners();
   }
 
   void _setLoading(bool value) {

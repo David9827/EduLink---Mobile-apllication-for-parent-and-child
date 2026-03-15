@@ -14,4 +14,20 @@ class ProfileService {
     }
     return null;
   }
+
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    await _client.patchJson(
+      '/users/me/password',
+      {
+        'currentPassword': currentPassword,
+        'newPassword': newPassword,
+        'confirmPassword': confirmPassword,
+      },
+      withAuth: true,
+    );
+  }
 }
