@@ -480,106 +480,117 @@ class _HomeTabState extends State<HomeTab> {
         if (provider.robots.isEmpty) {
           return const Text('No robots found');
         }
+        final selectedRobotId = provider.selectedRobotId;
         return ListView.separated(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           itemCount: provider.robots.length,
           separatorBuilder: (_, __) => const SizedBox(height: 16),
           itemBuilder: (context, index) {
-            return _buildRobotCard(provider.robots[index]);
+            final robot = provider.robots[index];
+            return _buildRobotCard(
+              robot,
+              isSelected: robot.id.isNotEmpty && robot.id == selectedRobotId,
+              onTap: () => context.read<RobotsProvider>().selectRobot(robot),
+            );
           },
         );
       },
     );
   }
 
-  Widget _buildRobotCard(Robot robot) {
+  Widget _buildRobotCard(Robot robot, {required bool isSelected, required VoidCallback onTap}) {
     final statusColor = _statusColor(robot.status);
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 25,
-                backgroundColor: bgLightGrey,
-                backgroundImage: robot.avatarUrl.isNotEmpty
-                    ? NetworkImage(robot.avatarUrl)
-                    : const NetworkImage('https://i.pravatar.cc/150?img=53'),
-              ),
-              const SizedBox(width: 15),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      robot.name.isNotEmpty ? robot.name : 'Robot',
-                      style: TextStyle(color: textBlack, fontSize: 18, fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      robot.location ?? 'Unknown area',
-                      style: TextStyle(color: textGrey, fontSize: 14),
-                    ),
-                  ],
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: isSelected ? Border.all(color: primaryBlue, width: 1.5) : null,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.04),
+              blurRadius: 20,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 25,
+                  backgroundColor: bgLightGrey,
+                  backgroundImage: robot.avatarUrl.isNotEmpty
+                      ? NetworkImage(robot.avatarUrl)
+                      : const NetworkImage('https://i.pravatar.cc/150?img=53'),
                 ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: statusColor.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(20),
+                const SizedBox(width: 15),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        robot.name.isNotEmpty ? robot.name : 'Robot',
+                        style: TextStyle(color: textBlack, fontSize: 18, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        robot.location ?? 'Unknown area',
+                        style: TextStyle(color: textGrey, fontSize: 14),
+                      ),
+                    ],
+                  ),
                 ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      robot.status,
-                      style: TextStyle(color: statusColor, fontSize: 12, fontWeight: FontWeight.w600),
-                    ),
-                  ],
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: statusColor.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        robot.status,
+                        style: TextStyle(color: statusColor, fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Divider(color: bgLightGrey, thickness: 1.5),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              const Icon(Icons.bolt, color: Color(0xFFFEB052), size: 18),
-              const SizedBox(width: 8),
-              Text(
-                robot.battery != null ? '${robot.battery}% battery' : 'Battery unknown',
-                style: const TextStyle(color: Color(0xFFFEB052), fontSize: 13),
-              ),
-              const Spacer(),
-              const Icon(Icons.info_outline, color: Color(0xFF4894FE), size: 18),
-              const SizedBox(width: 8),
-              Text(
-                robot.id.isNotEmpty ? 'ID: ${robot.id.substring(0, 6)}' : 'No ID',
-                style: const TextStyle(color: Color(0xFF4894FE), fontSize: 13),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+            const SizedBox(height: 12),
+            Divider(color: bgLightGrey, thickness: 1.5),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                const Icon(Icons.bolt, color: Color(0xFFFEB052), size: 18),
+                const SizedBox(width: 8),
+                Text(
+                  robot.battery != null ? '${robot.battery}% battery' : 'Battery unknown',
+                  style: const TextStyle(color: Color(0xFFFEB052), fontSize: 13),
+                ),
+                const Spacer(),
+                const Icon(Icons.info_outline, color: Color(0xFF4894FE), size: 18),
+                const SizedBox(width: 8),
+                Text(
+                  robot.id.isNotEmpty ? 'ID: ${robot.id.substring(0, 6)}' : 'No ID',
+                  style: const TextStyle(color: Color(0xFF4894FE), fontSize: 13),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -45,4 +45,21 @@ class AuthService {
     await _storage.removeString(AppConstants.accessTokenKey);
     await _storage.removeString(AppConstants.refreshTokenKey);
   }
+
+  Future<void> signUp({
+    required String email,
+    required String password,
+    required String fullName,
+    required String phone,
+  }) async {
+    await _client.postJson(
+      '/auth/register',
+      <String, dynamic>{
+        'email': email,
+        'password': password,
+        'fullName': fullName,
+        'phone': phone,
+      },
+    );
+  }
 }

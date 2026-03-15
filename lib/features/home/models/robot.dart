@@ -39,7 +39,7 @@ class Robot {
       id: _pickString(['id', 'robotId']),
       name: _pickString(['name', 'robotName', 'displayName', 'title']),
       status: _pickString(['status', 'state']) != '' ? _pickString(['status', 'state']) : 'UNKNOWN',
-      avatarUrl: _pickString(['avatarUrl', 'imageUrl', 'imgUrl', 'photoUrl']),
+      avatarUrl: _pickString(['imgUrl', 'avatarUrl', 'imageUrl', 'photoUrl']),
       battery: _pickInt(['battery', 'batteryLevel', 'power']),
       location: _pickString(['location', 'room', 'area']),
     );

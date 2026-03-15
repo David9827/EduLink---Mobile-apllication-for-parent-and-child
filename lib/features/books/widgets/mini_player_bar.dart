@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/story_player_provider.dart';
+import '../../home/providers/robots_provider.dart';
 
 class MiniPlayerBar extends StatelessWidget {
   const MiniPlayerBar({super.key});
@@ -9,6 +10,7 @@ class MiniPlayerBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final player = context.watch<StoryPlayerProvider>();
+    final robotId = context.watch<RobotsProvider>().selectedRobotId;
     final story = player.story;
     if (story == null) {
       return const SizedBox.shrink();
@@ -23,7 +25,9 @@ class MiniPlayerBar extends StatelessWidget {
         secondaryBackground: _buildDismissBackground(Alignment.centerRight),
         onDismissed: (_) {
           player.clear();
-          player.stop();
+          if (robotId != null) {
+            player.stop(robotId: robotId);
+          }
         },
         child: Material(
           elevation: 3,
@@ -80,19 +84,19 @@ class MiniPlayerBar extends StatelessWidget {
                 ),
                 IconButton(
                   icon: Icon(player.isPlaying ? Icons.stop_rounded : Icons.play_arrow_rounded),
-                  onPressed: player.isBusy
+                  onPressed: player.isBusy || robotId == null
                       ? null
                       : () {
                           if (player.isPlaying) {
-                            player.stop();
+                            player.stop(robotId: robotId);
                           } else {
-                            player.playStory(story);
+                            player.playStory(story, robotId: robotId);
                           }
                         },
                 ),
                 IconButton(
                   icon: const Icon(Icons.skip_next_rounded),
-                  onPressed: player.isBusy ? null : player.next,
+                  onPressed: player.isBusy || robotId == null ? null : () => player.next(robotId: robotId),
                 ),
               ],
             ),

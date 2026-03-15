@@ -50,6 +50,35 @@ class AuthProvider extends ChangeNotifier {
     _setLoading(false);
   }
 
+  Future<bool> signUp({
+    required String email,
+    required String password,
+    required String fullName,
+    required String phone,
+  }) async {
+    _setLoading(true);
+    _error = null;
+
+    try {
+      await _service.signUp(
+        email: email,
+        password: password,
+        fullName: fullName,
+        phone: phone,
+      );
+      _setLoading(false);
+      return true;
+    } on ApiException catch (error) {
+      _error = error.toString();
+      _setLoading(false);
+      return false;
+    } catch (error) {
+      _error = 'Unexpected error: $error';
+      _setLoading(false);
+      return false;
+    }
+  }
+
   void _setLoading(bool value) {
     _isLoading = value;
     notifyListeners();

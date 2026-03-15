@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../models/books.dart';
 import '../services/books_service.dart';
 import '../providers/story_player_provider.dart';
+import '../../home/providers/robots_provider.dart';
+import '../../home/models/robot.dart';
 
 class StoryDetailPage extends StatefulWidget {
   const StoryDetailPage({super.key, required this.story});
@@ -15,33 +17,146 @@ class StoryDetailPage extends StatefulWidget {
 }
 
 class _StoryDetailPageState extends State<StoryDetailPage> {
-  static const String _robotId = '4f864132-2c3f-4fff-9811-19a840e93473';
-
   final BooksService _service = BooksService();
   bool _isRobotBusy = false;
   bool _isRobotReading = false;
   String? _error;
 
+  String? _resolveRobotId() {
+    final robotId = context.read<RobotsProvider>().selectedRobotId;
+    if (robotId == null || robotId.isEmpty) {
+      return null;
+    }
+    return robotId;
+  }
+
+  void _setError(String message) {
+    if (!mounted) return;
+    setState(() => _error = message);
+  }
+
+  Future<String?> _pickRobotIdIfNeeded() async {
+    final robotsProvider = context.read<RobotsProvider>();
+    if (robotsProvider.robots.isEmpty) {
+      await robotsProvider.loadRobots();
+    }
+    if (robotsProvider.robots.isEmpty) {
+      return null;
+    }
+    final selected = robotsProvider.selectedRobotId;
+    final robotId = await _showRobotPicker(
+      robotsProvider.robots,
+      selectedId: selected,
+    );
+    if (robotId != null) {
+      final picked = robotsProvider.robots.firstWhere((r) => r.id == robotId);
+      robotsProvider.selectRobot(picked);
+    }
+    return robotsProvider.selectedRobotId;
+  }
+
+  Future<String?> _showRobotPicker(List<Robot> robots, {String? selectedId}) {
+    return showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.black12,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Select a robot',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 12),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: robots.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (context, index) {
+                    final robot = robots[index];
+                    final isSelected = robot.id == selectedId;
+                    return ListTile(
+                      onTap: () => Navigator.of(context).pop(robot.id),
+                      leading: CircleAvatar(
+                        backgroundColor: const Color(0xFFF1F4FF),
+                        backgroundImage: robot.avatarUrl.isNotEmpty
+                            ? NetworkImage(robot.avatarUrl)
+                            : const NetworkImage('https://i.pravatar.cc/150?img=53'),
+                      ),
+                      title: Text(
+                        robot.name.isNotEmpty ? robot.name : 'Robot',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Text(robot.location ?? 'Unknown area'),
+                      trailing: isSelected
+                          ? const Icon(Icons.check_circle, color: Color(0xFF3354F4))
+                          : const Icon(Icons.chevron_right),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _startPlayback() async {
-    await context.read<StoryPlayerProvider>().playStory(widget.story);
+    final robotId = _resolveRobotId();
+    if (robotId == null) {
+      _setError('Please select a robot first.');
+      return;
+    }
+    await context.read<StoryPlayerProvider>().playStory(widget.story, robotId: robotId);
   }
 
   Future<void> _stopPlayback() async {
-    await context.read<StoryPlayerProvider>().stop();
+    final robotId = _resolveRobotId();
+    if (robotId == null) {
+      _setError('Please select a robot first.');
+      return;
+    }
+    await context.read<StoryPlayerProvider>().stop(robotId: robotId);
   }
 
   Future<void> _nextPlayback() async {
-    await context.read<StoryPlayerProvider>().next();
+    final robotId = _resolveRobotId();
+    if (robotId == null) {
+      _setError('Please select a robot first.');
+      return;
+    }
+    await context.read<StoryPlayerProvider>().next(robotId: robotId);
   }
 
   Future<void> _startRobotStory() async {
+    final robotId = await _pickRobotIdIfNeeded();
+    if (robotId == null) {
+      _setError('Please select a robot first.');
+      return;
+    }
     setState(() {
       _isRobotBusy = true;
       _error = null;
     });
     try {
       await _service.sendRobotStoryCommand(
-        robotId: _robotId,
+        robotId: robotId,
         action: 'START',
         type: 'START_STORY',
         storyId: widget.story.id,
@@ -56,13 +171,18 @@ class _StoryDetailPageState extends State<StoryDetailPage> {
   }
 
   Future<void> _stopRobotStory() async {
+    final robotId = _resolveRobotId();
+    if (robotId == null) {
+      _setError('Please select a robot first.');
+      return;
+    }
     setState(() {
       _isRobotBusy = true;
       _error = null;
     });
     try {
       await _service.sendRobotStoryCommand(
-        robotId: _robotId,
+        robotId: robotId,
         action: 'STOP',
         type: 'STOP_STORY',
         storyId: widget.story.id,
@@ -80,6 +200,7 @@ class _StoryDetailPageState extends State<StoryDetailPage> {
   Widget build(BuildContext context) {
     final story = widget.story;
     final player = context.watch<StoryPlayerProvider>();
+    final robotId = context.watch<RobotsProvider>().selectedRobotId;
     final isCurrentStory = player.story?.id == story.id;
     final isPlaying = isCurrentStory && player.isPlaying;
 
@@ -173,7 +294,7 @@ class _StoryDetailPageState extends State<StoryDetailPage> {
                     children: [
                       Expanded(
                         child: ElevatedButton.icon(
-                          onPressed: player.isBusy
+                          onPressed: player.isBusy || robotId == null
                               ? null
                               : (isPlaying ? _stopPlayback : _startPlayback),
                           style: ElevatedButton.styleFrom(
@@ -191,7 +312,7 @@ class _StoryDetailPageState extends State<StoryDetailPage> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: player.isBusy ? null : _nextPlayback,
+                          onPressed: player.isBusy || robotId == null ? null : _nextPlayback,
                           style: OutlinedButton.styleFrom(
                             foregroundColor: const Color(0xFF3354F4),
                             side: const BorderSide(color: Color(0xFF3354F4)),
@@ -215,8 +336,7 @@ class _StoryDetailPageState extends State<StoryDetailPage> {
                               ? null
                               : (_isRobotReading ? _stopRobotStory : _startRobotStory),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: _isRobotReading ? Colors.orange : const Color(
-                                0xFF4FB987),
+                            backgroundColor: _isRobotReading ? Colors.orange : const Color(0xFF4FB987),
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(vertical: 12),
                             shape: RoundedRectangleBorder(
@@ -254,7 +374,7 @@ class _StoryDetailPageState extends State<StoryDetailPage> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'Robot: $_robotId',
+                    robotId == null ? 'Robot: not selected' : 'Robot: $robotId',
                     style: TextStyle(
                       fontSize: 12,
                       color: Colors.grey.shade600,
