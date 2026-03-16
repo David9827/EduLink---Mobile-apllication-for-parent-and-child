@@ -1,5 +1,9 @@
-import 'package:flutter/material.dart';
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../models/books.dart';
 import '../services/books_service.dart';
@@ -21,6 +25,7 @@ class StoryPlayerProvider extends ChangeNotifier {
 
   final BooksService _service;
   final AudioPlayer _player = AudioPlayer();
+  String? _tempAudioPath;
 
   Story? _story;
   String? _robotId;
@@ -48,7 +53,7 @@ class StoryPlayerProvider extends ChangeNotifier {
       if (bytes.isEmpty) {
         throw Exception('Empty audio payload');
       }
-      await _player.play(BytesSource(bytes));
+      await _playBytes(bytes);
       _isPlaying = true;
     } catch (error) {
       _error = 'Playback start failed: $error';
@@ -70,7 +75,7 @@ class StoryPlayerProvider extends ChangeNotifier {
       if (bytes.isEmpty) {
         throw Exception('Empty audio payload');
       }
-      await _player.play(BytesSource(bytes));
+      await _playBytes(bytes);
       _isPlaying = true;
     } catch (error) {
       _error = 'Playback next failed: $error';
@@ -116,8 +121,31 @@ class StoryPlayerProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _playBytes(Uint8List bytes) async {
+    if (Platform.isIOS) {
+      final tempDir = await getTemporaryDirectory();
+      final filePath = '${tempDir.path}/story_audio_${DateTime.now().millisecondsSinceEpoch}.wav';
+      await File(filePath).writeAsBytes(bytes, flush: true);
+      if (_tempAudioPath != null && _tempAudioPath != filePath) {
+        try {
+          await File(_tempAudioPath!).delete();
+        } catch (_) {}
+      }
+      _tempAudioPath = filePath;
+      await _player.play(DeviceFileSource(filePath));
+      return;
+    }
+
+    await _player.play(BytesSource(bytes));
+  }
+
   @override
   void dispose() {
+    if (_tempAudioPath != null) {
+      try {
+        File(_tempAudioPath!).deleteSync();
+      } catch (_) {}
+    }
     _player.dispose();
     super.dispose();
   }
