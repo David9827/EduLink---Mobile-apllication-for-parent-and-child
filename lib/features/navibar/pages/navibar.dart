@@ -84,7 +84,7 @@ class _MainLayoutState extends State<MainLayout> {
               label: 'Schedule',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.book),
+              icon: Icon(Icons.book_outlined),
               activeIcon: Icon(Icons.book),
               label: 'Books',
             ),
