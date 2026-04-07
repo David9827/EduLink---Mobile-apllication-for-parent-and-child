@@ -12,11 +12,21 @@ class User {
   final String fullName;
 
   factory User.fromJson(Map<String, dynamic> json) {
+    String pickString(List<String> keys) {
+      for (final key in keys) {
+        final value = json[key];
+        if (value is String && value.trim().isNotEmpty) {
+          return value.trim();
+        }
+      }
+      return '';
+    }
+
     return User(
-      id: json['id'] as String? ?? '',
-      email: json['email'] as String? ?? '',
-      displayName: json['displayName'] as String? ?? '',
-      fullName: json['fullName'] as String? ?? '',
+      id: pickString(const ['id', 'userId', 'uuid']),
+      email: pickString(const ['email']),
+      displayName: pickString(const ['displayName', 'name', 'username']),
+      fullName: pickString(const ['fullName', 'name']),
     );
   }
 }

@@ -12,16 +12,23 @@ class ChatsProvider extends ChangeNotifier {
   ChatsProvider({ChatsService? service}) : _service = service ?? ChatsService();
 
   final ChatsService _service;
+  static const int _defaultMessagePageSize = 20;
 
   List<Chat> _chats = const [];
   List<ChatMessage> _messages = const [];
   bool _isLoading = false;
+  bool _isLoadingMoreMessages = false;
+  bool _hasMoreMessages = true;
+  String? _nextCursor;
+  String? _activeRobotId;
   String? _error;
   StreamSubscription<dynamic>? _subscription;
 
   List<Chat> get chats => _chats;
   List<ChatMessage> get messages => _messages;
   bool get isLoading => _isLoading;
+  bool get isLoadingMoreMessages => _isLoadingMoreMessages;
+  bool get hasMoreMessages => _hasMoreMessages;
   String? get error => _error;
 
   Future<void> loadChats() async {
@@ -31,7 +38,13 @@ class ChatsProvider extends ChangeNotifier {
     try {
       _chats = await _service.fetchRecentChats();
     } on ApiException catch (error) {
-      _error = error.toString();
+      if (_isInvalidCursor(error)) {
+        _hasMoreMessages = false;
+        _nextCursor = null;
+        _error = 'ApiException(400): INVALID_CURSOR';
+      } else {
+        _error = error.toString();
+      }
     } catch (error) {
       _error = 'Unexpected error: $error';
     }
@@ -41,14 +54,32 @@ class ChatsProvider extends ChangeNotifier {
 
   Future<void> loadMessages({
     required String robotId,
-    int page = 0,
-    int size = 20,
+    int size = _defaultMessagePageSize,
+    bool reset = true,
   }) async {
+    if (_activeRobotId != robotId) {
+      reset = true;
+    }
+
+    if (reset) {
+      _activeRobotId = robotId;
+      _nextCursor = null;
+      _hasMoreMessages = true;
+      _messages = const [];
+    }
+
     _setLoading(true);
     _error = null;
 
     try {
-      _messages = await _service.fetchMessages(robotId: robotId, page: page, size: size);
+      final fetchedPage = await _service.fetchMessages(
+        robotId: robotId,
+        cursor: null,
+        limit: size,
+      );
+      _messages = _normalizeMessages(fetchedPage.items);
+      _nextCursor = _normalizeCursor(fetchedPage.nextCursor);
+      _hasMoreMessages = fetchedPage.hasMore && _nextCursor != null;
     } on ApiException catch (error) {
       _error = error.toString();
     } catch (error) {
@@ -56,6 +87,52 @@ class ChatsProvider extends ChangeNotifier {
     }
 
     _setLoading(false);
+  }
+
+  Future<void> loadMoreMessages({
+    required String robotId,
+    int size = _defaultMessagePageSize,
+  }) async {
+    if (_isLoadingMoreMessages || _isLoading || !_hasMoreMessages) return;
+
+    if (_activeRobotId != robotId) {
+      await loadMessages(robotId: robotId, size: size, reset: true);
+      return;
+    }
+
+    _isLoadingMoreMessages = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      final requestedCursor = _nextCursor;
+      final beforeCount = _messages.length;
+      final fetchedPage = await _service.fetchMessages(
+        robotId: robotId,
+        cursor: requestedCursor,
+        limit: size,
+      );
+      final fetched = fetchedPage.items;
+
+      _messages = _normalizeMessages(<ChatMessage>[..._messages, ...fetched]);
+      final addedCount = _messages.length - beforeCount;
+      final newCursor = _normalizeCursor(fetchedPage.nextCursor);
+      final hasMoreByServer = fetchedPage.hasMore && newCursor != null;
+
+      if (addedCount == 0 && (newCursor == null || newCursor == requestedCursor)) {
+        _hasMoreMessages = false;
+      } else {
+        _hasMoreMessages = hasMoreByServer;
+      }
+      _nextCursor = newCursor;
+    } on ApiException catch (error) {
+      _error = error.toString();
+    } catch (error) {
+      _error = 'Unexpected error: $error';
+    }
+
+    _isLoadingMoreMessages = false;
+    notifyListeners();
   }
 
   void startSocket() {
@@ -99,6 +176,39 @@ class ChatsProvider extends ChangeNotifier {
   void _setLoading(bool value) {
     _isLoading = value;
     notifyListeners();
+  }
+
+  List<ChatMessage> _normalizeMessages(List<ChatMessage> input) {
+    final dedup = <String, ChatMessage>{};
+    for (final message in input) {
+      final key = message.id.trim().isNotEmpty
+          ? message.id
+          : '${message.role}|${message.createdAt.toIso8601String()}|${message.content}';
+      dedup[key] = message;
+    }
+
+    final normalized = dedup.values.toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return normalized;
+  }
+
+  String? _normalizeCursor(String? cursor) {
+    if (cursor == null) {
+      return null;
+    }
+    final trimmed = cursor.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
+  bool _isInvalidCursor(ApiException error) {
+    if (error.statusCode != 400) {
+      return false;
+    }
+    final body = error.body;
+    if (body == null || body.isEmpty) {
+      return false;
+    }
+    return body.contains('INVALID_CURSOR');
   }
 
   @override

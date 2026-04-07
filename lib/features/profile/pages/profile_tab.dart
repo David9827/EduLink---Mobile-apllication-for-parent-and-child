@@ -33,9 +33,7 @@ class _ProfilesTabState extends State<ProfilesTab> {
     final profile = provider.profile;
 
     if (provider.isLoading && profile == null) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     if (provider.error != null && profile == null) {
@@ -73,7 +71,9 @@ class _ProfilesTabState extends State<ProfilesTab> {
                       width: double.infinity,
                       decoration: const BoxDecoration(
                         image: DecorationImage(
-                          image: NetworkImage('https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?q=80&w=1000&auto=format&fit=crop'),
+                          image: NetworkImage(
+                            'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?q=80&w=1000&auto=format&fit=crop',
+                          ),
                           fit: BoxFit.cover,
                         ),
                       ),
@@ -92,7 +92,10 @@ class _ProfilesTabState extends State<ProfilesTab> {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           shape: BoxShape.circle,
-                          border: Border.all(color: const Color(0xFF4894FE), width: 1.5),
+                          border: Border.all(
+                            color: const Color(0xFF4894FE),
+                            width: 1.5,
+                          ),
                         ),
                         child: CircleAvatar(
                           radius: 65,
@@ -140,7 +143,10 @@ class _ProfilesTabState extends State<ProfilesTab> {
               children: [
                 Icon(Icons.email, color: textGrey, size: 18),
                 const SizedBox(width: 4),
-                Text(profile?.email ?? '', style: TextStyle(color: textGrey, fontSize: 14)),
+                Text(
+                  profile?.email ?? '',
+                  style: TextStyle(color: textGrey, fontSize: 14),
+                ),
               ],
             ),
             const SizedBox(height: 8),
@@ -169,16 +175,23 @@ class _ProfilesTabState extends State<ProfilesTab> {
                   Expanded(
                     child: ElevatedButton(
                       onPressed: () {
-                        Navigator.of(context).pushNamed(EditProfilePage.routeName);
+                        Navigator.of(
+                          context,
+                        ).pushNamed(EditProfilePage.routeName);
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: primaryBlue,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                         elevation: 0,
                       ),
-                      child: const Text('Edit profile', style: TextStyle(fontSize: 15)),
+                      child: const Text(
+                        'Edit profile',
+                        style: TextStyle(fontSize: 15),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 15),
@@ -189,10 +202,15 @@ class _ProfilesTabState extends State<ProfilesTab> {
                         backgroundColor: primaryBlue,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                         elevation: 0,
                       ),
-                      child: const Text('Add friends', style: TextStyle(fontSize: 15)),
+                      child: const Text(
+                        'Add friends',
+                        style: TextStyle(fontSize: 15),
+                      ),
                     ),
                   ),
                 ],
@@ -205,7 +223,9 @@ class _ProfilesTabState extends State<ProfilesTab> {
                 width: double.infinity,
                 child: OutlinedButton.icon(
                   onPressed: () async {
-                    await context.read<AuthProvider>().signOut();
+                    try {
+                      await context.read<AuthProvider>().signOut();
+                    } catch (_) {}
                     if (!context.mounted) return;
                     Navigator.of(context).pushNamedAndRemoveUntil(
                       LoginPage.routeName,
@@ -216,7 +236,9 @@ class _ProfilesTabState extends State<ProfilesTab> {
                     foregroundColor: Colors.redAccent,
                     side: const BorderSide(color: Colors.redAccent),
                     padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                   icon: const Icon(Icons.logout),
                   label: const Text('Logout'),
@@ -230,16 +252,41 @@ class _ProfilesTabState extends State<ProfilesTab> {
                 length: 2,
                 child: Column(
                   children: [
-                    TabBar(
-                      indicatorColor: primaryBlue,
-                      labelColor: primaryBlue,
-                      unselectedLabelColor: textGrey,
-                      labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                      dividerColor: Colors.grey.shade300,
-                      tabs: const [
-                        Tab(text: 'Photos'),
-                        Tab(text: 'Likes'),
-                      ],
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF2F7FF),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: TabBar(
+                          indicatorSize: TabBarIndicatorSize.tab,
+                          indicator: BoxDecoration(
+                            color: primaryBlue,
+                            borderRadius: BorderRadius.circular(10),
+                            boxShadow: [
+                              BoxShadow(
+                                color: primaryBlue.withValues(alpha: 0.25),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          labelColor: Colors.white,
+                          unselectedLabelColor: textGrey,
+                          labelStyle: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                          ),
+                          dividerColor: Colors.transparent,
+                          splashBorderRadius: BorderRadius.circular(10),
+                          tabs: const [
+                            Tab(text: 'Photos'),
+                            Tab(text: 'Likes'),
+                          ],
+                        ),
+                      ),
                     ),
                     Expanded(
                       child: TabBarView(
@@ -264,13 +311,14 @@ class _ProfilesTabState extends State<ProfilesTab> {
       children: [
         Text(
           number,
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: primaryBlue),
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+            color: primaryBlue,
+          ),
         ),
         const SizedBox(height: 4),
-        Text(
-          label,
-          style: TextStyle(fontSize: 13, color: textGrey),
-        ),
+        Text(label, style: TextStyle(fontSize: 13, color: textGrey)),
       ],
     );
   }
@@ -296,10 +344,7 @@ class _ProfilesTabState extends State<ProfilesTab> {
       itemBuilder: (context, index) {
         return ClipRRect(
           borderRadius: BorderRadius.circular(12),
-          child: Image.network(
-            imageUrls[index],
-            fit: BoxFit.cover,
-          ),
+          child: Image.network(imageUrls[index], fit: BoxFit.cover),
         );
       },
     );
@@ -332,7 +377,12 @@ class CurveClipper extends CustomClipper<Path> {
     path.lineTo(0, size.height - 40);
     var controlPoint = Offset(size.width / 2, size.height - 100);
     var endPoint = Offset(size.width, size.height - 40);
-    path.quadraticBezierTo(controlPoint.dx, controlPoint.dy, endPoint.dx, endPoint.dy);
+    path.quadraticBezierTo(
+      controlPoint.dx,
+      controlPoint.dy,
+      endPoint.dx,
+      endPoint.dy,
+    );
     path.lineTo(size.width, 0);
     path.close();
     return path;

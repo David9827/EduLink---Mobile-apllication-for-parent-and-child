@@ -45,9 +45,17 @@ class AuthProvider extends ChangeNotifier {
 
   Future<void> signOut() async {
     _setLoading(true);
-    await _service.signOut();
-    _currentUser = null;
-    _setLoading(false);
+    _error = null;
+    try {
+      await _service.signOut();
+    } on ApiException catch (error) {
+      _error = error.toString();
+    } catch (error) {
+      _error = 'Unexpected error: $error';
+    } finally {
+      _currentUser = null;
+      _setLoading(false);
+    }
   }
 
   Future<bool> signUp({

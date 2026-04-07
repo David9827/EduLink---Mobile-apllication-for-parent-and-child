@@ -15,6 +15,7 @@ class MainLayout extends StatefulWidget {
 }
 
 class _MainLayoutState extends State<MainLayout> {
+  static const Color _primaryBlue = Color(0xFF4894FE);
   int _currentIndex = 0;
 
   final List<Widget> _pages = [
@@ -31,15 +32,23 @@ class _MainLayoutState extends State<MainLayout> {
     });
   }
 
+  Widget _buildActiveNavIcon(IconData iconData) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: _primaryBlue.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Icon(iconData, color: _primaryBlue),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: Stack(
         children: [
-          IndexedStack(
-            index: _currentIndex,
-            children: _pages,
-          ),
+          IndexedStack(index: _currentIndex, children: _pages),
           Positioned(
             left: 16,
             right: 16,
@@ -50,11 +59,17 @@ class _MainLayoutState extends State<MainLayout> {
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFEAF3FF), Colors.white],
+          ),
+          border: Border(top: BorderSide(color: Color(0xFFE2ECFA))),
           boxShadow: [
             BoxShadow(
-              color: Colors.grey.withOpacity(0.2),
-              blurRadius: 10,
-              offset: const Offset(0, -5),
+              color: Colors.black.withValues(alpha: 0.08),
+              blurRadius: 14,
+              offset: const Offset(0, -4),
             ),
           ],
         ),
@@ -62,35 +77,44 @@ class _MainLayoutState extends State<MainLayout> {
           currentIndex: _currentIndex,
           onTap: _onTabTapped,
           type: BottomNavigationBarType.fixed,
-          backgroundColor: Colors.white,
-          selectedItemColor: const Color(0xFF4894FE),
-          unselectedItemColor: Colors.grey,
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          selectedItemColor: _primaryBlue,
+          unselectedItemColor: const Color(0xFF8A94A6),
+          selectedLabelStyle: const TextStyle(
+            fontWeight: FontWeight.w700,
+            fontSize: 12,
+          ),
+          unselectedLabelStyle: const TextStyle(
+            fontWeight: FontWeight.w500,
+            fontSize: 12,
+          ),
           showSelectedLabels: true,
           showUnselectedLabels: true,
-          items: const [
+          items: [
             BottomNavigationBarItem(
               icon: Icon(Icons.home_outlined),
-              activeIcon: Icon(Icons.home),
+              activeIcon: _buildActiveNavIcon(Icons.home),
               label: 'Home',
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.chat_bubble_outline),
-              activeIcon: Icon(Icons.chat_bubble),
+              activeIcon: _buildActiveNavIcon(Icons.chat_bubble),
               label: 'Chats',
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.calendar_month_outlined),
-              activeIcon: Icon(Icons.calendar_month),
+              activeIcon: _buildActiveNavIcon(Icons.calendar_month),
               label: 'Schedule',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.book),
-              activeIcon: Icon(Icons.book),
+              icon: Icon(Icons.book_outlined),
+              activeIcon: _buildActiveNavIcon(Icons.book),
               label: 'Books',
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.person_outline),
-              activeIcon: Icon(Icons.person),
+              activeIcon: _buildActiveNavIcon(Icons.person),
               label: 'Profile',
             ),
           ],

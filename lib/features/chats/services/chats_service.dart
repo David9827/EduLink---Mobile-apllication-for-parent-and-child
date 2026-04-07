@@ -31,17 +31,43 @@ class ChatsService {
     return _mapChats(raw);
   }
 
-  Future<List<ChatMessage>> fetchMessages({
+  Future<ChatMessagesPage> fetchMessages({
     required String robotId,
-    int page = 0,
-    int size = 20,
+    String? cursor,
+    int limit = 20,
   }) async {
+    final normalizedLimit = limit < 1
+        ? 1
+        : (limit > 100 ? 100 : limit);
+    final encodedRobotId = Uri.encodeQueryComponent(robotId);
+    final encodedCursor = cursor == null || cursor.trim().isEmpty
+        ? null
+        : Uri.encodeQueryComponent(cursor);
+    final query = encodedCursor == null
+        ? '/conversations/messages?robotId=$encodedRobotId&limit=$normalizedLimit'
+        : '/conversations/messages?robotId=$encodedRobotId&cursor=$encodedCursor&limit=$normalizedLimit';
+
     final response = await _client.getJson(
-      '/conversations/messages?robotId=$robotId&page=$page&size=$size',
+      query,
       withAuth: true,
     );
-    final raw = response['data'] is Map<String, dynamic> ? response['data']['items'] : response['items'];
-    return _mapMessages(raw);
+
+    final payload = response['data'] is Map<String, dynamic>
+        ? response['data'] as Map<String, dynamic>
+        : response;
+    final items = _mapMessages(payload['items']);
+    final nextCursorRaw = payload['nextCursor'];
+    final nextCursor = nextCursorRaw is String && nextCursorRaw.trim().isNotEmpty
+        ? nextCursorRaw
+        : null;
+    final hasMoreRaw = payload['hasMore'];
+    final hasMore = hasMoreRaw is bool ? hasMoreRaw : nextCursor != null;
+
+    return ChatMessagesPage(
+      items: items,
+      nextCursor: nextCursor,
+      hasMore: hasMore,
+    );
   }
 
   List<Chat> _mapChats(dynamic raw) {
@@ -63,4 +89,16 @@ class ChatsService {
     }
     return const [];
   }
+}
+
+class ChatMessagesPage {
+  const ChatMessagesPage({
+    required this.items,
+    required this.nextCursor,
+    required this.hasMore,
+  });
+
+  final List<ChatMessage> items;
+  final String? nextCursor;
+  final bool hasMore;
 }
