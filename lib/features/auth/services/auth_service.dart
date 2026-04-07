@@ -5,20 +5,17 @@ import '../models/user.dart';
 
 class AuthService {
   AuthService({ApiClient? client, StorageService? storage})
-      : _client = client ?? ApiClient(),
-        _storage = storage ?? StorageService();
+    : _client = client ?? ApiClient(),
+      _storage = storage ?? StorageService();
 
   final ApiClient _client;
   final StorageService _storage;
 
   Future<User?> signIn(String email, String password) async {
-    final response = await _client.postJson(
-      '/auth/login',
-      <String, dynamic>{
-        'email': email,
-        'password': password,
-      },
-    );
+    final response = await _client.postJson('/auth/login', <String, dynamic>{
+      'email': email,
+      'password': password,
+    });
 
     final data = response['data'];
     final dataMap = data is Map<String, dynamic> ? data : null;
@@ -33,7 +30,8 @@ class AuthService {
       await _storage.writeString(AppConstants.refreshTokenKey, refreshToken);
     }
 
-    final rawUser = dataMap?['user'] ?? response['user'] ?? response['data'] ?? response;
+    final rawUser =
+        dataMap?['user'] ?? response['user'] ?? response['data'] ?? response;
     if (rawUser is Map<String, dynamic>) {
       return User.fromJson(rawUser);
     }
@@ -41,9 +39,16 @@ class AuthService {
   }
 
   Future<void> signOut() async {
-    await _client.postJson('/auth/logout', <String, dynamic>{}, withAuth: true);
-    await _storage.removeString(AppConstants.accessTokenKey);
-    await _storage.removeString(AppConstants.refreshTokenKey);
+    try {
+      await _client.postJson(
+        '/auth/logout',
+        <String, dynamic>{},
+        withAuth: true,
+      );
+    } finally {
+      await _storage.removeString(AppConstants.accessTokenKey);
+      await _storage.removeString(AppConstants.refreshTokenKey);
+    }
   }
 
   Future<void> signUp({
@@ -52,14 +57,11 @@ class AuthService {
     required String fullName,
     required String phone,
   }) async {
-    await _client.postJson(
-      '/auth/register',
-      <String, dynamic>{
-        'email': email,
-        'password': password,
-        'fullName': fullName,
-        'phone': phone,
-      },
-    );
+    await _client.postJson('/auth/register', <String, dynamic>{
+      'email': email,
+      'password': password,
+      'fullName': fullName,
+      'phone': phone,
+    });
   }
 }
