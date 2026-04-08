@@ -25,8 +25,9 @@ class ReminderService {
           'robotId': _nullableOrNull(robotId),
           'title': title.trim(),
           'message': _nullableOrNull(message),
-          // Backend expects ISO-8601 UTC (with trailing Z), e.g. 2026-03-27T10:29:58.490Z
-          'scheduleAt': scheduleAt.toUtc().toIso8601String(),
+          // Backend parses java.time.LocalDateTime, so send Bangkok local time
+          // without timezone suffix (no "Z", no "+07:00").
+          'scheduleAt': _toBangkokIso8601(scheduleAt),
         },
         withAuth: true,
       );
@@ -147,6 +148,20 @@ class ReminderService {
       return null;
     }
     return trimmed;
+  }
+
+  String _toBangkokIso8601(DateTime value) {
+    final bangkok = (value.isUtc ? value : value.toUtc()).add(
+      const Duration(hours: 7),
+    );
+    final y = bangkok.year.toString().padLeft(4, '0');
+    final m = bangkok.month.toString().padLeft(2, '0');
+    final d = bangkok.day.toString().padLeft(2, '0');
+    final hh = bangkok.hour.toString().padLeft(2, '0');
+    final mm = bangkok.minute.toString().padLeft(2, '0');
+    final ss = bangkok.second.toString().padLeft(2, '0');
+    final sss = bangkok.millisecond.toString().padLeft(3, '0');
+    return '$y-$m-${d}T$hh:$mm:$ss.$sss';
   }
 }
 

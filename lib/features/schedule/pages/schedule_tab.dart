@@ -229,26 +229,15 @@ class _SchedulerTabState extends State<SchedulerTab> {
   }
 
   DateTime _bangkokNow() {
-    final now = DateTime.now().toUtc().add(const Duration(hours: 7));
-    return DateTime(
-      now.year,
-      now.month,
-      now.day,
-      now.hour,
-      now.minute,
-      now.second,
-    );
+    return _asBangkok(DateTime.now());
   }
 
   bool _isFutureBangkok(DateTime scheduleAt) {
-    final input = DateTime(
-      scheduleAt.year,
-      scheduleAt.month,
-      scheduleAt.day,
-      scheduleAt.hour,
-      scheduleAt.minute,
-    );
-    return input.isAfter(_bangkokNow());
+    return _asBangkok(scheduleAt).isAfter(_bangkokNow());
+  }
+
+  DateTime _asBangkok(DateTime value) {
+    return (value.isUtc ? value : value.toUtc()).add(const Duration(hours: 7));
   }
 
   Future<DateTime?> _openDateTimePickerSheet(
