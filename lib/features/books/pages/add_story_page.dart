@@ -177,12 +177,13 @@ class _AddStoryPageState extends State<AddStoryPage> {
               Row(
                 children: [
                   Expanded(
-                    child: DropdownButtonFormField<String>(
-                      value: _status,
-                      decoration: _modernInputDeco('Trạng thái', Iconsax.status),
-                      items: const [
-                        DropdownMenuItem(value: 'DRAFT', child: Text('Bản nháp')),
-                        DropdownMenuItem(value: 'PUBLISHED', child: Text('Công khai')),
+                   child: DropdownButtonFormField<String>(
+                     value: _status,
+                      isExpanded: true,
+                     decoration: _modernInputDeco('Trạng thái', Iconsax.status),
+                     items: const [
+                       DropdownMenuItem(value: 'DRAFT', child: Text('Bản nháp')),
+                       DropdownMenuItem(value: 'PUBLISHED', child: Text('Công khai')),
                       ],
                       onChanged: (v) => setState(() => _status = v!),
                     ),

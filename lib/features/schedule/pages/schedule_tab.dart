@@ -889,23 +889,54 @@ class _SchedulerTabState extends State<SchedulerTab> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(dayShort, style: TextStyle(color: accentBlue, fontWeight: FontWeight.w700, fontSize: 14, letterSpacing: 1.2)),
-                        const SizedBox(height: 4),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
-                          children: [
-                            Text(dayNumber, style: TextStyle(fontSize: 42, fontWeight: FontWeight.w800, color: textDark, height: 1.0)),
-                            const SizedBox(width: 8),
-                            Text(monthYear, style: TextStyle(fontSize: 18, color: textMuted, fontWeight: FontWeight.w600)),
-                          ],
-                        ),
-                      ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            dayShort,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: accentBlue,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                              letterSpacing: 1.2,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Text(
+                                dayNumber,
+                                style: TextStyle(
+                                  fontSize: 42,
+                                  fontWeight: FontWeight.w800,
+                                  color: textDark,
+                                  height: 1.0,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  monthYear,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    color: textMuted,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                    const Spacer(),
+                    const SizedBox(width: 12),
                     // Nút Today dạng Pill tinh tế
                     InkWell(
                       onTap: () => _loadDay(DateTime.now()),

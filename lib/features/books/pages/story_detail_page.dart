@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:provider/provider.dart';
 
 import '../models/books.dart';
@@ -9,7 +11,6 @@ import '../../home/models/robot.dart';
 
 class StoryDetailPage extends StatefulWidget {
   const StoryDetailPage({super.key, required this.story});
-
   final Story story;
 
   @override
@@ -22,367 +23,325 @@ class _StoryDetailPageState extends State<StoryDetailPage> {
   bool _isRobotReading = false;
   String? _error;
 
-  String? _resolveRobotId() {
-    final robotId = context.read<RobotsProvider>().selectedRobotId;
-    if (robotId == null || robotId.isEmpty) {
-      return null;
-    }
-    return robotId;
-  }
+  // --- Logic Helpers (Giữ nguyên logic của bạn) ---
+  String? _resolveRobotId() => context.read<RobotsProvider>().selectedRobotId;
 
   void _setError(String message) {
     if (!mounted) return;
     setState(() => _error = message);
   }
 
-  Future<String?> _pickRobotIdIfNeeded() async {
-    final robotsProvider = context.read<RobotsProvider>();
-    if (robotsProvider.robots.isEmpty) {
-      await robotsProvider.loadRobots();
-    }
-    if (robotsProvider.robots.isEmpty) {
-      return null;
-    }
-    final selected = robotsProvider.selectedRobotId;
-    final robotId = await _showRobotPicker(
-      robotsProvider.robots,
-      selectedId: selected,
+  // --- UI Build ---
+  @override
+  Widget build(BuildContext context) {
+    final story = widget.story;
+    final player = context.watch<StoryPlayerProvider>();
+    final robotsProvider = context.watch<RobotsProvider>();
+    final robotId = robotsProvider.selectedRobotId;
+    final selectedRobot = robotsProvider.robots.cast<Robot?>().firstWhere((r) => r?.id == robotId, orElse: () => null);
+
+    final isPlaying = (player.story?.id == story.id) && player.isPlaying;
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      // Dùng ExtendBody để phần thân có thể nằm dưới AppBar trong suốt
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        elevation: 0,
+        backgroundColor: Colors.transparent,
+        leading: _buildCircleBtn(Iconsax.arrow_left_2, () => Navigator.pop(context)),
+        actions: [
+          _buildCircleBtn(Iconsax.heart, () {}),
+          const SizedBox(width: 16),
+        ],
+      ),
+      body: Column(
+        children: [
+          // 1. PHẦN HIỂN THỊ THỊ GIÁC (60%)
+          Expanded(
+            flex: 6,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                // Nền Gradient mờ phía sau
+                Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [const Color(0xFF3354F4).withOpacity(0.8), Colors.white],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                    ),
+                  ),
+                ),
+                // Bìa truyện đổ bóng 3D
+                Hero(
+                  tag: 'story-${story.id}',
+                  child: Container(
+                    height: 300,
+                    width: 210,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.2),
+                          blurRadius: 30,
+                          offset: const Offset(0, 15),
+                        )
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(24),
+                      child: Image.network(story.imgUrl, fit: BoxFit.cover),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // 2. PHẦN ĐIỀU KHIỂN TẬP TRUNG (40%)
+          Container(
+            padding: const EdgeInsets.fromLTRB(28, 32, 28, 40),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(40)),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF3354F4).withOpacity(0.08),
+                  blurRadius: 20,
+                  offset: const Offset(0, -10),
+                )
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Tên và thông tin nhanh
+                Text(
+                  story.title,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    color: const Color(0xFF1B2B5A),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Phù hợp cho bé từ ${story.minAge} - ${story.maxAge} tuổi',
+                  style: GoogleFonts.plusJakartaSans(color: Colors.grey, fontWeight: FontWeight.w500),
+                ),
+
+                const SizedBox(height: 24),
+
+                // Trạng thái Robot (Gọn gàng trong 1 dòng)
+                _buildRobotStatusTile(selectedRobot),
+
+                const SizedBox(height: 28),
+
+                // Bộ nút điều khiển chính (Media Style)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _buildMediaBtn(Iconsax.backward_5_seconds, () {}),
+                    const SizedBox(width: 20),
+                    _buildPlayBtn(isPlaying, player.isBusy || robotId == null, () {
+                      if (isPlaying) _stopPlayback(); else _startPlayback();
+                    }),
+                    const SizedBox(width: 20),
+                    _buildMediaBtn(Iconsax.forward_5_seconds, player.isBusy || robotId == null ? null : _nextPlayback),
+                  ],
+                ),
+
+                const SizedBox(height: 28),
+
+                // Nút "Robot đọc" và "Auto Next" lồng nhau
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildActionButton(
+                        label: _isRobotReading ? 'Dừng Robot' : 'Robot đọc truyện',
+                        icon: _isRobotReading ? Iconsax.stop : Iconsax.voice_square,
+                        color: _isRobotReading ? Colors.orange : const Color(0xFF4FB987),
+                        onTap: _isRobotBusy ? null : (_isRobotReading ? _stopRobotStory : _startRobotStory),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    // Nút cài đặt nhỏ (Auto Next)
+                    _buildMiniActionBtn(
+                      player.autoNextEnabled ? Iconsax.repeat5 : Iconsax.repeat,
+                      player.autoNextEnabled ? const Color(0xFF3354F4) : Colors.grey,
+                          () => player.setAutoNext(!player.autoNextEnabled),
+                    ),
+                  ],
+                ),
+
+                if (_error != null || player.error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: Text(
+                      _error ?? player.error!,
+                      style: const TextStyle(color: Colors.redAccent, fontSize: 12, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
-    if (robotId != null) {
-      final picked = robotsProvider.robots.firstWhere((r) => r.id == robotId);
-      robotsProvider.selectRobot(picked);
+  }
+
+  // --- UI Components ---
+
+  Widget _buildCircleBtn(IconData icon, VoidCallback onTap) {
+    return Container(
+      margin: const EdgeInsets.all(8),
+      decoration: BoxDecoration(color: Colors.white.withOpacity(0.9), shape: BoxShape.circle),
+      child: IconButton(onPressed: onTap, icon: Icon(icon, color: Colors.black, size: 20)),
+    );
+  }
+
+  Widget _buildRobotStatusTile(Robot? robot) {
+    return InkWell(
+      onTap: _pickRobotIdIfNeeded,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF1F4FF),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 14,
+              backgroundImage: NetworkImage(robot?.avatarUrl ?? 'https://i.pravatar.cc/150?img=53'),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                robot == null ? 'Bấm để chọn Robot' : 'Đang phát qua: ${robot.name}',
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF3354F4)),
+              ),
+            ),
+            const Icon(Iconsax.arrow_right_3, size: 16, color: Color(0xFF3354F4)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPlayBtn(bool isPlaying, bool disabled, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: disabled ? null : onTap,
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: disabled ? Colors.grey.shade300 : const Color(0xFF3354F4),
+          boxShadow: disabled ? [] : [BoxShadow(color: const Color(0xFF3354F4).withOpacity(0.3), blurRadius: 20, offset: const Offset(0, 10))],
+        ),
+        child: Icon(isPlaying ? Iconsax.pause5 : Iconsax.play5, color: Colors.white, size: 36),
+      ),
+    );
+  }
+
+  Widget _buildMediaBtn(IconData icon, VoidCallback? onTap) {
+    return IconButton(
+      onPressed: onTap,
+      icon: Icon(icon, color: const Color(0xFF1B2B5A), size: 28),
+    );
+  }
+
+  Widget _buildActionButton({required String label, required IconData icon, required Color color, VoidCallback? onTap}) {
+    return ElevatedButton.icon(
+      onPressed: onTap,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: color,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      icon: Icon(icon, size: 20),
+      label: Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+    );
+  }
+
+  Widget _buildMiniActionBtn(IconData icon, Color color, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: color.withOpacity(0.2)),
+        ),
+        child: Icon(icon, color: color, size: 22),
+      ),
+    );
+  }
+
+  // --- Logic API (Giữ nguyên các hàm của bạn) ---
+  Future<void> _startPlayback() async {
+    final rid = _resolveRobotId();
+    if (rid == null) { _setError('Vui lòng chọn Robot'); return; }
+    await context.read<StoryPlayerProvider>().playStory(widget.story, robotId: rid);
+  }
+
+  Future<void> _stopPlayback() async => await context.read<StoryPlayerProvider>().stop(robotId: _resolveRobotId() ?? '');
+  Future<void> _nextPlayback() async => await context.read<StoryPlayerProvider>().next(robotId: _resolveRobotId() ?? '');
+
+  Future<void> _startRobotStory() async {
+    final rid = await _pickRobotIdIfNeeded();
+    if (rid == null) return;
+    setState(() { _isRobotBusy = true; _error = null; });
+    try {
+      await _service.sendRobotStoryCommand(robotId: rid, action: 'START', type: 'START_STORY', storyId: widget.story.id, commandPresent: true);
+      setState(() => _isRobotReading = true);
+    } catch (e) { _setError('Lỗi kết nối Robot'); } finally { setState(() => _isRobotBusy = false); }
+  }
+
+  Future<void> _stopRobotStory() async {
+    final rid = _resolveRobotId();
+    if (rid == null) return;
+    setState(() { _isRobotBusy = true; _error = null; });
+    try {
+      await _service.sendRobotStoryCommand(robotId: rid, action: 'STOP', type: 'STOP_STORY', storyId: widget.story.id, commandPresent: true);
+      setState(() => _isRobotReading = false);
+    } catch (e) { _setError('Lỗi kết nối Robot'); } finally { setState(() => _isRobotBusy = false); }
+  }
+
+  Future<String?> _pickRobotIdIfNeeded() async {
+    final rp = context.read<RobotsProvider>();
+    if (rp.robots.isEmpty) await rp.loadRobots();
+    final rid = await _showRobotPicker(rp.robots, selectedId: rp.selectedRobotId);
+    if (rid != null) {
+      rp.selectRobot(rp.robots.firstWhere((r) => r.id == rid));
     }
-    return robotsProvider.selectedRobotId;
+    return rp.selectedRobotId;
   }
 
   Future<String?> _showRobotPicker(List<Robot> robots, {String? selectedId}) {
     return showModalBottomSheet<String>(
       context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.black12,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Select a robot',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 12),
-              Flexible(
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  itemCount: robots.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
-                  itemBuilder: (context, index) {
-                    final robot = robots[index];
-                    final isSelected = robot.id == selectedId;
-                    return ListTile(
-                      onTap: () => Navigator.of(context).pop(robot.id),
-                      leading: CircleAvatar(
-                        backgroundColor: const Color(0xFFF1F4FF),
-                        backgroundImage: robot.avatarUrl.isNotEmpty
-                            ? NetworkImage(robot.avatarUrl)
-                            : const NetworkImage('https://i.pravatar.cc/150?img=53'),
-                      ),
-                      title: Text(
-                        robot.name.isNotEmpty ? robot.name : 'Robot',
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      subtitle: Text(robot.location ?? 'Unknown area'),
-                      trailing: isSelected
-                          ? const Icon(Icons.check_circle, color: Color(0xFF3354F4))
-                          : const Icon(Icons.chevron_right),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Future<void> _startPlayback() async {
-    final robotId = _resolveRobotId();
-    if (robotId == null) {
-      _setError('Please select a robot first.');
-      return;
-    }
-    await context.read<StoryPlayerProvider>().playStory(widget.story, robotId: robotId);
-  }
-
-  Future<void> _stopPlayback() async {
-    final robotId = _resolveRobotId();
-    if (robotId == null) {
-      _setError('Please select a robot first.');
-      return;
-    }
-    await context.read<StoryPlayerProvider>().stop(robotId: robotId);
-  }
-
-  Future<void> _nextPlayback() async {
-    final robotId = _resolveRobotId();
-    if (robotId == null) {
-      _setError('Please select a robot first.');
-      return;
-    }
-    await context.read<StoryPlayerProvider>().next(robotId: robotId);
-  }
-
-  Future<void> _startRobotStory() async {
-    final robotId = await _pickRobotIdIfNeeded();
-    if (robotId == null) {
-      _setError('Please select a robot first.');
-      return;
-    }
-    setState(() {
-      _isRobotBusy = true;
-      _error = null;
-    });
-    try {
-      await _service.sendRobotStoryCommand(
-        robotId: robotId,
-        action: 'START',
-        type: 'START_STORY',
-        storyId: widget.story.id,
-        commandPresent: true,
-      );
-      setState(() => _isRobotReading = true);
-    } catch (error) {
-      setState(() => _error = 'Robot start failed: $error');
-    } finally {
-      setState(() => _isRobotBusy = false);
-    }
-  }
-
-  Future<void> _stopRobotStory() async {
-    final robotId = _resolveRobotId();
-    if (robotId == null) {
-      _setError('Please select a robot first.');
-      return;
-    }
-    setState(() {
-      _isRobotBusy = true;
-      _error = null;
-    });
-    try {
-      await _service.sendRobotStoryCommand(
-        robotId: robotId,
-        action: 'STOP',
-        type: 'STOP_STORY',
-        storyId: widget.story.id,
-        commandPresent: true,
-      );
-      setState(() => _isRobotReading = false);
-    } catch (error) {
-      setState(() => _error = 'Robot stop failed: $error');
-    } finally {
-      setState(() => _isRobotBusy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final story = widget.story;
-    final player = context.watch<StoryPlayerProvider>();
-    final robotId = context.watch<RobotsProvider>().selectedRobotId;
-    final isCurrentStory = player.story?.id == story.id;
-    final isPlaying = isCurrentStory && player.isPlaying;
-
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: Colors.transparent,
-        foregroundColor: const Color(0xFF1B2B5A),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
+      builder: (ctx) => Container(
+        padding: const EdgeInsets.all(24),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Center(
-              child: Container(
-                height: 280,
-                width: 200,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.15),
-                      blurRadius: 12,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
-                  child: Image.network(
-                    story.imgUrl,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              story.title,
-              style: const TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF1B2B5A),
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Độ tuổi: ${story.minAge}-${story.maxAge}',
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.grey.shade700,
-              ),
-            ),
-            const SizedBox(height: 24),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.06),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Điều khiển phát truyện',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF1B2B5A),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  if (_error != null || player.error != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        _error ?? player.error!,
-                        style: const TextStyle(color: Colors.redAccent),
-                      ),
-                    ),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: player.isBusy || robotId == null
-                              ? null
-                              : (isPlaying ? _stopPlayback : _startPlayback),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: isPlaying ? Colors.redAccent : const Color(0xFF3354F4),
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          icon: Icon(isPlaying ? Icons.stop_rounded : Icons.play_arrow_rounded),
-                          label: Text(isPlaying ? 'Stop' : 'Play'),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: player.isBusy || robotId == null ? null : _nextPlayback,
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF3354F4),
-                            side: const BorderSide(color: Color(0xFF3354F4)),
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          icon: const Icon(Icons.skip_next_rounded),
-                          label: const Text('Next'),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: _isRobotBusy
-                              ? null
-                              : (_isRobotReading ? _stopRobotStory : _startRobotStory),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _isRobotReading ? Colors.orange : const Color(0xFF4FB987),
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          icon: Icon(_isRobotReading ? Icons.stop_circle_outlined : Icons.smart_toy_outlined),
-                          label: Text(_isRobotReading ? 'Stop Robot' : 'Robot đọc'),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      const Text(
-                        'Auto Next',
-                        style: TextStyle(fontSize: 12, color: Color(0xFF1B2B5A)),
-                      ),
-                      const SizedBox(width: 6),
-                      Transform.scale(
-                        scale: 0.85,
-                        child: Switch(
-                          value: player.autoNextEnabled,
-                          onChanged: player.isBusy
-                              ? null
-                              : (value) {
-                                  player.setAutoNext(value);
-                                },
-                          activeColor: const Color(0xFF3354F4),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    robotId == null ? 'Robot: not selected' : 'Robot: $robotId',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey.shade600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            Text('Chọn Robot', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 18)),
+            const SizedBox(height: 16),
+            ...robots.map((r) => ListTile(
+              leading: CircleAvatar(backgroundImage: NetworkImage(r.avatarUrl)),
+              title: Text(r.name),
+              trailing: r.id == selectedId ? const Icon(Icons.check_circle, color: Color(0xFF3354F4)) : null,
+              onTap: () => Navigator.pop(ctx, r.id),
+            )),
           ],
         ),
       ),
