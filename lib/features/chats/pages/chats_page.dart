@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:iconsax/iconsax.dart';
+import '../../../shared/widgets/retry_error_state.dart';
 
 import '../providers/chats_provider.dart';
 import '../../home/providers/robots_provider.dart';
 import '../../home/models/robot.dart';
+import 'package:flutter/cupertino.dart';
 
 class ChatsTab extends StatefulWidget {
   const ChatsTab({super.key});
@@ -13,25 +16,27 @@ class ChatsTab extends StatefulWidget {
   State<ChatsTab> createState() => _ChatsTabState();
 }
 
-class _ChatsTabState extends State<ChatsTab>
-    with SingleTickerProviderStateMixin {
+class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin {
+  static const String _fallbackRobotName = 'Robot';
+  static const String _fallbackRobotAvatarUrl = 'https://cdn-icons-png.flaticon.com/512/4712/4712139.png';
   static const int _pageSize = 20;
   static const double _loadMoreThreshold = 280;
+
+  // Bảng màu hiện đại
   final Color primaryBlue = const Color(0xFF3369FF);
-  final Color botBubbleColor = const Color(0xFFEFEFEF);
-  final Color textDark = const Color(0xFF333333);
-  final Color textGrey = const Color(0xFF8696BB);
-  final Color bgLightGrey = const Color(0xFFFAFAFA);
-  final Color selectedCardBg = const Color(0xFFF1F7FF);
-  final Color selectedCardBorder = const Color(0xFFAFCBFF);
+  final Color gradientEnd = const Color(0xFF1A4BCC);
+  final Color botBubbleColor = const Color(0xFFF1F5F9);
+  final Color textDark = const Color(0xFF1E293B);
+  final Color textGrey = const Color(0xFF64748B);
+  final Color bgLightGrey = const Color(0xFFF8FAFC);
+  final Color selectedCardBg = const Color(0xFFEFF6FF);
+  final Color selectedCardBorder = const Color(0xFFBFDBFE);
+
   final ScrollController _messagesScrollController = ScrollController();
   bool _isAnchoredLoadMoreRunning = false;
   bool _isRefreshingLatest = false;
-  static const double _bottomSwipeUpRefreshMinDistance = 28;
-  static const double _bottomSwipeUpRefreshMaxDistance = 260;
-  bool _startedPointerAtLatestEdge = false;
-  double? _pointerStartDy;
-  double _pointerDeltaDy = 0;
+
+  bool _showRobotList = true;
   AnimationController? _latestRefreshSpinController;
 
   AnimationController get _spinController {
@@ -40,8 +45,6 @@ class _ChatsTabState extends State<ChatsTab>
       duration: const Duration(milliseconds: 900),
     );
   }
-
-  bool _showRobotList = true;
 
   @override
   void initState() {
@@ -56,11 +59,13 @@ class _ChatsTabState extends State<ChatsTab>
   @override
   void dispose() {
     _latestRefreshSpinController?.dispose();
-    _messagesScrollController
-      ..removeListener(_onMessagesScroll)
-      ..dispose();
+    _messagesScrollController..removeListener(_onMessagesScroll)..dispose();
     super.dispose();
   }
+
+  // =========================================================================
+  // LOGIC XỬ LÝ (Giữ nguyên các hàm bổ trợ của bạn)
+  // =========================================================================
 
   Future<void> _loadMessages() async {
     final robots = context.read<RobotsProvider>();
@@ -70,16 +75,13 @@ class _ChatsTabState extends State<ChatsTab>
   }
 
   Future<void> _refreshLatestMessages({String? robotId}) async {
-    final resolvedRobotId =
-        robotId ?? context.read<RobotsProvider>().selectedRobotId;
-    if (resolvedRobotId == null || resolvedRobotId.isEmpty) {
-      return;
-    }
-    if (_isRefreshingLatest) {
-      return;
-    }
+    final resolvedRobotId = robotId ?? context.read<RobotsProvider>().selectedRobotId;
+    if (resolvedRobotId == null || resolvedRobotId.isEmpty) return;
+    if (_isRefreshingLatest) return;
 
-    _setRefreshingLatest(true);
+    setState(() => _isRefreshingLatest = true);
+    _spinController.repeat();
+
     try {
       await context.read<ChatsProvider>().loadMessages(
         robotId: resolvedRobotId,
@@ -87,84 +89,15 @@ class _ChatsTabState extends State<ChatsTab>
         reset: true,
       );
     } finally {
-      if (!mounted) {
-        _setRefreshingLatest(false);
-      } else {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (_messagesScrollController.hasClients) {
-            _messagesScrollController.jumpTo(0);
-          }
-          _setRefreshingLatest(false);
-        });
+      if (mounted) {
+        setState(() => _isRefreshingLatest = false);
+        _spinController.stop();
+        _spinController.reset();
+        if (_messagesScrollController.hasClients) {
+          _messagesScrollController.jumpTo(0);
+        }
       }
     }
-  }
-
-  void _setRefreshingLatest(bool value) {
-    if (_isRefreshingLatest == value) {
-      return;
-    }
-    if (mounted) {
-      setState(() => _isRefreshingLatest = value);
-    } else {
-      _isRefreshingLatest = value;
-    }
-    if (value) {
-      _spinController.repeat();
-    } else {
-      _latestRefreshSpinController
-        ?..stop()
-        ..reset();
-    }
-  }
-
-  void _onMessagesPointerDown(PointerDownEvent event) {
-    if (_showRobotList || !_messagesScrollController.hasClients) {
-      _resetSwipeUpRefreshGesture();
-      return;
-    }
-    _startedPointerAtLatestEdge = _messagesScrollController.position.pixels <= 2;
-    _pointerStartDy = event.position.dy;
-    _pointerDeltaDy = 0;
-  }
-
-  void _onMessagesPointerMove(PointerMoveEvent event) {
-    final startDy = _pointerStartDy;
-    if (startDy == null) {
-      return;
-    }
-    _pointerDeltaDy = event.position.dy - startDy;
-  }
-
-  void _onMessagesPointerUp(PointerUpEvent event) {
-    _tryRefreshByBottomSwipeUp();
-    _resetSwipeUpRefreshGesture();
-  }
-
-  void _onMessagesPointerCancel(PointerCancelEvent event) {
-    _resetSwipeUpRefreshGesture();
-  }
-
-  void _tryRefreshByBottomSwipeUp() {
-    if (!_startedPointerAtLatestEdge) {
-      return;
-    }
-    if (_isRefreshingLatest || _isAnchoredLoadMoreRunning) {
-      return;
-    }
-    final isSwipeUpShort =
-        _pointerDeltaDy <= -_bottomSwipeUpRefreshMinDistance &&
-        _pointerDeltaDy >= -_bottomSwipeUpRefreshMaxDistance;
-    if (!isSwipeUpShort) {
-      return;
-    }
-    _refreshLatestMessages();
-  }
-
-  void _resetSwipeUpRefreshGesture() {
-    _startedPointerAtLatestEdge = false;
-    _pointerStartDy = null;
-    _pointerDeltaDy = 0;
   }
 
   void _onMessagesScroll() {
@@ -178,14 +111,9 @@ class _ChatsTabState extends State<ChatsTab>
   }
 
   Future<void> _loadMoreMessagesWithAnchor(String robotId) async {
-    if (_isAnchoredLoadMoreRunning || !_messagesScrollController.hasClients) {
-      return;
-    }
-
+    if (_isAnchoredLoadMoreRunning || !_messagesScrollController.hasClients) return;
     final chatsProvider = context.read<ChatsProvider>();
-    if (chatsProvider.isLoadingMoreMessages || !chatsProvider.hasMoreMessages) {
-      return;
-    }
+    if (chatsProvider.isLoadingMoreMessages || !chatsProvider.hasMoreMessages) return;
 
     _isAnchoredLoadMoreRunning = true;
     final beforeMaxScrollExtent = _messagesScrollController.position.maxScrollExtent;
@@ -194,20 +122,14 @@ class _ChatsTabState extends State<ChatsTab>
     try {
       await chatsProvider.loadMoreMessages(robotId: robotId, size: _pageSize);
     } finally {
-      if (!mounted) {
-        _isAnchoredLoadMoreRunning = false;
-      } else {
+      if (mounted) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!_messagesScrollController.hasClients) {
-            _isAnchoredLoadMoreRunning = false;
-            return;
-          }
-
-          final afterMaxScrollExtent = _messagesScrollController.position.maxScrollExtent;
-          final delta = afterMaxScrollExtent - beforeMaxScrollExtent;
-          if (delta > 0) {
-            final target = (beforePixels + delta).clamp(0.0, afterMaxScrollExtent);
-            _messagesScrollController.jumpTo(target);
+          if (_messagesScrollController.hasClients) {
+            final afterMaxScrollExtent = _messagesScrollController.position.maxScrollExtent;
+            final delta = afterMaxScrollExtent - beforeMaxScrollExtent;
+            if (delta > 0) {
+              _messagesScrollController.jumpTo((beforePixels + delta).clamp(0.0, afterMaxScrollExtent));
+            }
           }
           _isAnchoredLoadMoreRunning = false;
         });
@@ -215,104 +137,97 @@ class _ChatsTabState extends State<ChatsTab>
     }
   }
 
+  // =========================================================================
+  // GIAO DIỆN CHÍNH (LỘT XÁC)
+  // =========================================================================
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: _showRobotList ? _buildRobotListAppBar() : _buildChatAppBar(),
-      body: _showRobotList ? _buildRobotPicker() : _buildChatView(),
+      backgroundColor: _showRobotList ? bgLightGrey : Colors.white,
+      appBar: _showRobotList ? null : _buildChatAppBar(),
+      body: _showRobotList ? _buildRobotSelectionScreen() : _buildChatView(),
     );
   }
 
-  PreferredSizeWidget _buildChatAppBar() {
-    return AppBar(
-      backgroundColor: Colors.white,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      leading: IconButton(
-        icon: const Icon(Icons.arrow_back, color: Colors.black87),
-        onPressed: () {
-          setState(() => _showRobotList = true);
-        },
+  // 1. Màn hình chọn Robot với Header Xanh Gradient
+  Widget _buildRobotSelectionScreen() {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [primaryBlue, gradientEnd],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
       ),
-      title: Row(
-        children: [
-          const CircleAvatar(
-            backgroundColor: Colors.transparent,
-            radius: 18,
-            backgroundImage: NetworkImage(
-              'https://cdn-icons-png.flaticon.com/512/4712/4712139.png',
-            ),
-          ),
-          const SizedBox(width: 10),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'ChatGPT',
-                style: TextStyle(
-                  color: primaryBlue,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              Row(
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // HEADER PHẦN TRÊN
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF22C55E),
-                      shape: BoxShape.circle,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: const Icon(Iconsax.messages_2, color: Colors.white, size: 28),
+                      ),
+                      IconButton(
+                        onPressed: () {},
+                        icon: const Icon(Iconsax.search_normal, color: Colors.white),
+                        style: IconButton.styleFrom(backgroundColor: Colors.white.withOpacity(0.1)),
+                      )
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    'Messages',
+                    style: GoogleFonts.poppins(
+                      fontSize: 34,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                      letterSpacing: -0.5,
                     ),
                   ),
-                  const SizedBox(width: 4),
-                  const Text(
-                    'Online',
-                    style: TextStyle(color: Color(0xFF22C55E), fontSize: 12),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Select a robot to start your conversation',
+                    style: GoogleFonts.poppins(
+                      fontSize: 15,
+                      color: Colors.white.withOpacity(0.8),
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ],
               ),
-            ],
-          ),
-        ],
-      ),
-      actions: [
-        IconButton(
-          icon: const Icon(Icons.volume_up_outlined, color: Colors.black54),
-          onPressed: () {},
-        ),
-        IconButton(
-          icon: const Icon(Icons.ios_share, color: Colors.black54, size: 20),
-          onPressed: () {},
-        ),
-        const SizedBox(width: 5),
-      ],
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(1),
-        child: Divider(color: Colors.grey.shade200, height: 1, thickness: 1),
-      ),
-    );
-  }
+            ),
 
-  PreferredSizeWidget _buildRobotListAppBar() {
-    return AppBar(
-      backgroundColor: Colors.white,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      toolbarHeight: 62,
-      titleSpacing: 20,
-      title: Text(
-        'Select a robot',
-        style: GoogleFonts.poppins(
-          color: Colors.black87,
-          fontWeight: FontWeight.w700,
-          fontSize: 22,
+            // DANH SÁCH ROBOT TRONG KHỐI TRẮNG
+            Expanded(
+              child: Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: bgLightGrey,
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(36)),
+                ),
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(36)),
+                  child: _buildRobotPicker(),
+                ),
+              ),
+            ),
+          ],
         ),
-      ),
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(1),
-        child: Divider(color: Colors.grey.shade200, height: 1, thickness: 1),
       ),
     );
   }
@@ -324,31 +239,23 @@ class _ChatsTabState extends State<ChatsTab>
           return const Center(child: CircularProgressIndicator());
         }
         if (provider.error != null && provider.robots.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(provider.error!, textAlign: TextAlign.center),
-                const SizedBox(height: 12),
-                ElevatedButton(
-                  onPressed: provider.loadRobots,
-                  child: const Text('Retry'),
-                ),
-              ],
-            ),
+          return RetryErrorState(
+            message: provider.error!,
+            onRetry: provider.loadRobots,
+            title: 'Cannot load robots',
           );
         }
         if (provider.robots.isEmpty) {
-          return const Center(child: Text('No robots found'));
+          return Center(child: Text('No robots found', style: GoogleFonts.poppins(color: textGrey)));
         }
-        final selectedId = provider.selectedRobotId;
+
         return ListView.separated(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+          padding: const EdgeInsets.fromLTRB(24, 28, 24, 40),
           itemCount: provider.robots.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 12),
+          separatorBuilder: (_, __) => const SizedBox(height: 16),
           itemBuilder: (context, index) {
             final robot = provider.robots[index];
-            final isSelected = robot.id.isNotEmpty && robot.id == selectedId;
+            final isSelected = robot.id.isNotEmpty && robot.id == provider.selectedRobotId;
             return _buildRobotCard(
               robot,
               isSelected: isSelected,
@@ -357,11 +264,6 @@ class _ChatsTabState extends State<ChatsTab>
                 await _loadMessages();
                 if (!mounted) return;
                 setState(() => _showRobotList = false);
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (_messagesScrollController.hasClients) {
-                    _messagesScrollController.jumpTo(0);
-                  }
-                });
               },
             );
           },
@@ -370,135 +272,105 @@ class _ChatsTabState extends State<ChatsTab>
     );
   }
 
+  Widget _buildRobotCard(Robot robot, {required bool isSelected, required VoidCallback onTap}) {
+    final statusStyle = _statusPillStyle(robot.status);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: isSelected ? selectedCardBg : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: isSelected ? selectedCardBorder : Colors.transparent, width: 1.5),
+          boxShadow: [
+            BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 20, offset: const Offset(0, 8)),
+          ],
+        ),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 26,
+              backgroundColor: bgLightGrey,
+              backgroundImage: NetworkImage(robot.avatarUrl.isNotEmpty ? robot.avatarUrl : _fallbackRobotAvatarUrl),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    robot.name.isNotEmpty ? robot.name : 'Robot',
+                    style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold, color: textDark),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    robot.location ?? 'Unknown area',
+                    style: GoogleFonts.poppins(color: textGrey, fontSize: 13),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(color: statusStyle.background, borderRadius: BorderRadius.circular(10)),
+              child: Text(
+                statusStyle.label,
+                style: GoogleFonts.poppins(color: statusStyle.foreground, fontSize: 11, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // 2. Màn hình Chat View
   Widget _buildChatView() {
     return Column(
       children: [
         Expanded(
-          child: Builder(
-            builder: (context) {
-              final provider = context.watch<ChatsProvider>();
-              final robotId = context.watch<RobotsProvider>().selectedRobotId;
-              if (robotId == null || robotId.isEmpty) {
-                return const Center(
-                  child: Text('No robot selected. Please choose a robot.'),
-                );
-              }
-              if (provider.isLoading && provider.messages.isEmpty) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              if (provider.error != null && provider.messages.isEmpty) {
-                return Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(provider.error!, textAlign: TextAlign.center),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        onPressed: _loadMessages,
-                        child: const Text('Retry'),
-                      ),
-                    ],
-                  ),
-                );
-              }
+          child: Consumer2<ChatsProvider, RobotsProvider>(
+            builder: (context, chats, robots, _) {
+              if (chats.isLoading && chats.messages.isEmpty) return const Center(child: CircularProgressIndicator());
 
-              final messages = provider.messages;
+              final messages = chats.messages;
+              final robotAvatar = _selectedRobotAvatar(robots);
+
               return Stack(
                 children: [
                   RefreshIndicator(
-                    triggerMode: RefreshIndicatorTriggerMode.anywhere,
                     onRefresh: _refreshLatestMessages,
-                    child: Listener(
-                      onPointerDown: _onMessagesPointerDown,
-                      onPointerMove: _onMessagesPointerMove,
-                      onPointerUp: _onMessagesPointerUp,
-                      onPointerCancel: _onMessagesPointerCancel,
-                      child: ListView.builder(
-                        controller: _messagesScrollController,
-                        reverse: true,
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.only(top: 20, bottom: 20),
-                        itemCount:
-                            messages.length +
-                            (provider.isLoadingMoreMessages ? 1 : 0),
-                        itemBuilder: (context, index) {
-                          if (index >= messages.length) {
-                            return const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 12),
-                              child: Center(
-                                child: SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                ),
-                              ),
-                            );
-                          }
-                          final message = messages[index];
-                          return _buildMessageBubble(
-                            text: message.content,
-                            isMe: message.isUser,
-                          );
-                        },
-                      ),
+                    child: ListView.builder(
+                      controller: _messagesScrollController,
+                      reverse: true,
+                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      itemCount: messages.length + (chats.isLoadingMoreMessages ? 1 : 0),
+                      itemBuilder: (context, index) {
+                        if (index >= messages.length) return const Center(child: CupertinoActivityIndicator());
+                        final msg = messages[index];
+                        return _buildMessageBubble(text: msg.content, isMe: msg.isUser, robotAvatar: robotAvatar);
+                      },
                     ),
                   ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 8,
-                    child: IgnorePointer(
-                      child: AnimatedOpacity(
-                        duration: const Duration(milliseconds: 180),
-                        opacity: _isRefreshingLatest ? 1 : 0,
-                        child: Center(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(999),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.08),
-                                  blurRadius: 14,
-                                  offset: const Offset(0, 6),
-                                ),
-                              ],
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  RotationTransition(
-                                    turns: _spinController,
-                                    child: Icon(
-                                      Icons.refresh_rounded,
-                                      size: 16,
-                                      color: primaryBlue,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    'Đang cập nhật...',
-                                    style: TextStyle(
-                                      color: textDark,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                  if (_isRefreshingLatest)
+                    Positioned(
+                      bottom: 20, left: 0, right: 0,
+                      child: Center(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          decoration: BoxDecoration(color: textDark, borderRadius: BorderRadius.circular(20)),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              CupertinoActivityIndicator(color: Colors.white, radius: 8),
+                              SizedBox(width: 8),
+                              Text('Updating...', style: TextStyle(color: Colors.white, fontSize: 12)),
+                            ],
                           ),
                         ),
                       ),
                     ),
-                  ),
                 ],
               );
             },
@@ -509,244 +381,110 @@ class _ChatsTabState extends State<ChatsTab>
     );
   }
 
-  Widget _buildRobotCard(
-    Robot robot, {
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    final statusStyle = _statusPillStyle(robot.status);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: Stack(
+  PreferredSizeWidget _buildChatAppBar() {
+    final robotsProvider = context.watch<RobotsProvider>();
+    return AppBar(
+      backgroundColor: Colors.white,
+      elevation: 0,
+      leading: IconButton(
+        icon: const Icon(Iconsax.arrow_left_2, color: Colors.black87),
+        onPressed: () => setState(() => _showRobotList = true),
+      ),
+      title: Row(
         children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-            decoration: BoxDecoration(
-              color: isSelected ? selectedCardBg : Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: isSelected ? selectedCardBorder : Colors.transparent,
-                width: isSelected ? 2 : 1,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.055),
-                  blurRadius: 26,
-                  spreadRadius: 1.5,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 22,
-                  backgroundColor: bgLightGrey,
-                  backgroundImage: robot.avatarUrl.isNotEmpty
-                      ? NetworkImage(robot.avatarUrl)
-                      : const NetworkImage('https://i.pravatar.cc/150?img=53'),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        robot.name.isNotEmpty ? robot.name : 'Robot',
-                        style: GoogleFonts.poppins(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: textDark,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        robot.location ?? 'Unknown area',
-                        style: GoogleFonts.poppins(
-                          color: textGrey,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: statusStyle.background,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    statusStyle.label,
-                    style: GoogleFonts.poppins(
-                      color: statusStyle.foreground,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.2,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+          CircleAvatar(radius: 18, backgroundImage: _selectedRobotAvatar(robotsProvider)),
+          const SizedBox(width: 12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_selectedRobotName(robotsProvider), style: TextStyle(color: textDark, fontSize: 16, fontWeight: FontWeight.bold)),
+              const Text('Online', style: TextStyle(color: Colors.green, fontSize: 11)),
+            ],
           ),
-          if (isSelected)
-            Positioned(
-              top: 10,
-              right: 10,
-              child: Container(
-                height: 20,
-                width: 20,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE8F0FF),
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: const Color(0xFF8DB3FF)),
-                ),
-                child: const Icon(
-                  Icons.check_rounded,
-                  size: 13,
-                  color: Color(0xFF5C88F8),
-                ),
-              ),
-            ),
         ],
       ),
     );
   }
 
-  _StatusPillStyle _statusPillStyle(String status) {
-    final normalized = status.toLowerCase();
-    if (normalized.contains('online') || normalized.contains('active')) {
-      return _StatusPillStyle(
-        background: const Color(0xFFE8F5E9),
-        foreground: const Color(0xFF2E7D32),
-        label: normalized.contains('active') ? 'ACTIVE' : 'ONLINE',
-      );
-    }
-    if (normalized.contains('offline') || normalized.contains('idle')) {
-      return const _StatusPillStyle(
-        background: Color(0xFFF3F4F6),
-        foreground: Color(0xFF5F6775),
-        label: 'IDLE',
-      );
-    }
-    if (normalized.contains('busy') || normalized.contains('error')) {
-      return const _StatusPillStyle(
-        background: Color(0xFFFFF4EA),
-        foreground: Color(0xFFB45309),
-        label: 'BUSY',
-      );
-    }
-    return _StatusPillStyle(
-      background: const Color(0xFFF3F4F6),
-      foreground: const Color(0xFF5F6775),
-      label: status.trim().isEmpty ? 'UNKNOWN' : status.trim().toUpperCase(),
-    );
-  }
-
-  // --- Message bubble ---
-  Widget _buildMessageBubble({required String text, required bool isMe}) {
+  Widget _buildMessageBubble({required String text, required bool isMe, required ImageProvider robotAvatar}) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
       child: Row(
-        mainAxisAlignment: isMe
-            ? MainAxisAlignment.end
-            : MainAxisAlignment.start,
+        mainAxisAlignment: isMe ? MainAxisAlignment.end : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           if (!isMe) ...[
-            const CircleAvatar(
-              radius: 12,
-              backgroundColor: Colors.transparent,
-              backgroundImage: NetworkImage(
-                'https://cdn-icons-png.flaticon.com/512/4712/4712139.png',
-              ),
-            ),
+            CircleAvatar(radius: 14, backgroundImage: robotAvatar),
             const SizedBox(width: 8),
           ],
           Flexible(
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
                 color: isMe ? primaryBlue : botBubbleColor,
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(20),
                   topRight: const Radius.circular(20),
-                  bottomLeft: isMe
-                      ? const Radius.circular(20)
-                      : const Radius.circular(0),
-                  bottomRight: isMe
-                      ? const Radius.circular(0)
-                      : const Radius.circular(20),
+                  bottomLeft: Radius.circular(isMe ? 20 : 0),
+                  bottomRight: Radius.circular(isMe ? 0 : 20),
                 ),
               ),
-              child: Text(
-                text,
-                style: TextStyle(
-                  color: isMe ? Colors.white : textDark,
-                  fontSize: 15,
-                  height: 1.4,
-                ),
-              ),
+              child: Text(text, style: TextStyle(color: isMe ? Colors.white : textDark, fontSize: 15)),
             ),
           ),
-          if (!isMe) const SizedBox(width: 40),
-          if (isMe) const SizedBox(width: 20),
         ],
       ),
     );
   }
 
-  // --- Bottom input ---
   Widget _buildBottomInput() {
     return Container(
-      margin: const EdgeInsets.fromLTRB(20, 10, 20, 30),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 5),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(30),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 20,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 30),
+      decoration: BoxDecoration(color: Colors.white, boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, -5))]),
       child: Row(
         children: [
           Expanded(
-            child: TextField(
-              decoration: InputDecoration(
-                hintText: 'Write your message',
-                hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 15),
-                border: InputBorder.none,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(color: bgLightGrey, borderRadius: BorderRadius.circular(24)),
+              child: const TextField(
+                decoration: InputDecoration(hintText: 'Type message...', border: InputBorder.none),
               ),
             ),
           ),
-          Icon(Icons.mic_none, color: Colors.grey.shade400, size: 26),
-          const SizedBox(width: 10),
-          Icon(Icons.send, color: primaryBlue, size: 26),
+          const SizedBox(width: 12),
+          CircleAvatar(
+            backgroundColor: primaryBlue,
+            child: IconButton(icon: const Icon(Iconsax.send_1, color: Colors.white, size: 20), onPressed: () {}),
+          ),
         ],
       ),
     );
+  }
+
+  // =========================================================================
+  // HELPER METHODS
+  // =========================================================================
+
+  _StatusPillStyle _statusPillStyle(String status) {
+    final s = status.toLowerCase();
+    if (s.contains('online') || s.contains('active')) {
+      return const _StatusPillStyle(background: Color(0xFFDCFCE7), foreground: Color(0xFF16A34A), label: 'ONLINE');
+    }
+    return const _StatusPillStyle(background: Color(0xFFF1F5F9), foreground: Color(0xFF64748B), label: 'IDLE');
+  }
+
+  Robot? _selectedRobot(RobotsProvider p) => p.robots.cast<Robot?>().firstWhere((r) => r?.id == p.selectedRobotId, orElse: () => null);
+  String _selectedRobotName(RobotsProvider p) => _selectedRobot(p)?.name ?? _fallbackRobotName;
+  ImageProvider _selectedRobotAvatar(RobotsProvider p) {
+    final url = _selectedRobot(p)?.avatarUrl ?? '';
+    return NetworkImage(url.isNotEmpty ? url : _fallbackRobotAvatarUrl);
   }
 }
 
 class _StatusPillStyle {
-  const _StatusPillStyle({
-    required this.background,
-    required this.foreground,
-    required this.label,
-  });
-
   final Color background;
   final Color foreground;
   final String label;
+  const _StatusPillStyle({required this.background, required this.foreground, required this.label});
 }

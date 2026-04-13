@@ -5,6 +5,7 @@ import '../providers/profile_provider.dart';
 import 'edit_profile_page.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../auth/pages/login_page.dart';
+import '../../../shared/widgets/retry_error_state.dart';
 
 class ProfilesTab extends StatefulWidget {
   const ProfilesTab({super.key});
@@ -38,18 +39,11 @@ class _ProfilesTabState extends State<ProfilesTab> {
 
     if (provider.error != null && profile == null) {
       return Scaffold(
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(provider.error!, textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              ElevatedButton(
-                onPressed: provider.fetchProfile,
-                child: const Text('Retry'),
-              ),
-            ],
-          ),
+        body: RetryErrorState(
+          message: provider.error!,
+          onRetry: provider.fetchProfile,
+          title: 'Cannot load profile',
+          retryLabel: 'Retry',
         ),
       );
     }

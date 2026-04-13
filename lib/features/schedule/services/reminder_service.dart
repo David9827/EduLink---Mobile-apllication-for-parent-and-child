@@ -190,7 +190,7 @@ class ReminderRequestException implements Exception {
       return ReminderRequestException(
         statusCode: exception.statusCode,
         code: 'API_ERROR',
-        message: exception.message,
+        message: exception.userFacingMessage,
         fieldErrors: const <String, String>{},
       );
     }
@@ -201,7 +201,7 @@ class ReminderRequestException implements Exception {
         return ReminderRequestException(
           statusCode: exception.statusCode,
           code: 'API_ERROR',
-          message: exception.message,
+          message: exception.userFacingMessage,
           fieldErrors: const <String, String>{},
         );
       }
@@ -217,7 +217,10 @@ class ReminderRequestException implements Exception {
       return ReminderRequestException(
         statusCode: (decoded['status'] as num?)?.toInt() ?? exception.statusCode,
         code: (decoded['code'] as String?) ?? 'API_ERROR',
-        message: (decoded['message'] as String?) ?? exception.message,
+        message:
+            (decoded['userMessage'] as String?) ??
+            (decoded['message'] as String?) ??
+            exception.userFacingMessage,
         fieldErrors: fieldErrors,
         path: decoded['path'] as String?,
         error: decoded['error'] as String?,
@@ -227,7 +230,7 @@ class ReminderRequestException implements Exception {
       return ReminderRequestException(
         statusCode: exception.statusCode,
         code: 'API_ERROR',
-        message: exception.message,
+        message: exception.userFacingMessage,
         fieldErrors: const <String, String>{},
       );
     }

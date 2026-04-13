@@ -5,6 +5,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../../core/services/api_client.dart';
 import '../models/books.dart';
 import '../services/books_service.dart';
 
@@ -55,6 +56,8 @@ class StoryPlayerProvider extends ChangeNotifier {
       }
       await _playBytes(bytes);
       _isPlaying = true;
+    } on ApiException catch (error) {
+      _error = error.userFacingMessage;
     } catch (error) {
       _error = 'Playback start failed: $error';
     } finally {
@@ -77,6 +80,8 @@ class StoryPlayerProvider extends ChangeNotifier {
       }
       await _playBytes(bytes);
       _isPlaying = true;
+    } on ApiException catch (error) {
+      _error = error.userFacingMessage;
     } catch (error) {
       _error = 'Playback next failed: $error';
     } finally {
@@ -96,6 +101,8 @@ class StoryPlayerProvider extends ChangeNotifier {
       await _service.stopPlayback(robotId: resolvedRobotId);
       await _player.stop();
       _isPlaying = false;
+    } on ApiException catch (error) {
+      _error = error.userFacingMessage;
     } catch (error) {
       _error = 'Playback stop failed: $error';
     } finally {

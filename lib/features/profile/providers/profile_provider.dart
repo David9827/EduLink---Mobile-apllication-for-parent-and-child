@@ -30,7 +30,7 @@ class ProfilesProvider extends ChangeNotifier {
         _profile = data;
       }
     } on ApiException catch (error) {
-      _error = error.toString();
+      _error = error.userFacingMessage;
     } catch (error) {
       _error = 'Unexpected error: $error';
     } finally {

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/services/api_client.dart';
+import '../../../shared/widgets/retry_error_state.dart';
 import '../models/profile.dart';
 import '../providers/profile_provider.dart';
 import '../services/profile_service.dart';
@@ -142,18 +144,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
     if (provider.error != null && profile == null) {
       return Scaffold(
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(provider.error!, textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              ElevatedButton(
-                onPressed: provider.fetchProfile,
-                child: const Text('Retry'),
-              ),
-            ],
-          ),
+        body: RetryErrorState(
+          message: provider.error!,
+          onRetry: provider.fetchProfile,
+          title: 'Cannot load profile',
+          retryLabel: 'Retry',
         ),
       );
     }
@@ -551,8 +546,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
         newPassword: _newPasswordController.text.trim(),
         confirmPassword: _confirmPasswordController.text.trim(),
       );
+    } on ApiException catch (error) {
+      setState(() => _passwordError = error.userFacingMessage);
     } catch (error) {
-      setState(() => _passwordError = error.toString());
+      setState(() => _passwordError = 'Update password failed: $error');
     }
     if (!mounted) return;
     setState(() {

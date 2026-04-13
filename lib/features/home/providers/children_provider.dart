@@ -24,7 +24,7 @@ class ChildrenProvider extends ChangeNotifier {
     try {
       _children = await _service.fetchChildren();
     } on ApiException catch (error) {
-      _error = error.toString();
+      _error = error.userFacingMessage;
     } catch (error) {
       _error = 'Unexpected error: $error';
     }

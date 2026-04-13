@@ -27,7 +27,7 @@ class BooksProvider extends ChangeNotifier {
     try {
       _stories = await _service.fetchStories();
     } on ApiException catch (error) {
-      _error = error.toString();
+      _error = error.userFacingMessage;
     } catch (error) {
       _error = 'Unexpected error: $error';
     }
@@ -43,7 +43,7 @@ class BooksProvider extends ChangeNotifier {
     try {
       _stories = await _service.searchStories(query);
     } on ApiException catch (error) {
-      _error = error.toString();
+      _error = error.userFacingMessage;
     } catch (error) {
       _error = 'Unexpected error: $error';
     }

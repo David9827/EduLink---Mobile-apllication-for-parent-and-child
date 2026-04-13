@@ -44,8 +44,18 @@ class _LoginPageState extends State<LoginPage> {
       Navigator.of(context).pushReplacementNamed(MainLayout.routeName);
     } else {
       final message = auth.error ?? 'Login failed';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message)),
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          action: SnackBarAction(
+            label: 'Retry',
+            onPressed: () => _handleLogin(),
+          ),
+        ),
       );
     }
   }

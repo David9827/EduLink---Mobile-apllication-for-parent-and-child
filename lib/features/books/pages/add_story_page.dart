@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/services/api_client.dart';
 import '../models/books.dart';
 import '../services/books_service.dart';
 
@@ -104,8 +105,10 @@ class _AddStoryPageState extends State<AddStoryPage> {
       }
       if (!mounted) return;
       Navigator.of(context).pop(true);
+    } on ApiException catch (error) {
+      setState(() => _error = error.userFacingMessage);
     } catch (error) {
-      setState(() => _error = 'Create story failed: $error');
+      setState(() => _error = 'Create story failed. Please try again.');
     } finally {
       setState(() => _isSubmitting = false);
     }

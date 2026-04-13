@@ -6,7 +6,7 @@ import '../../chats/pages/chats_page.dart';
 import '../../home/pages/home_tab.dart';
 import '../../profile/pages/profile_tab.dart';
 import '../../books/widgets/mini_player_bar.dart';
-
+import 'package:iconsax/iconsax.dart';
 class MainLayout extends StatefulWidget {
   const MainLayout({super.key});
   static const String routeName = '/layout';
@@ -83,7 +83,7 @@ class _MainLayoutState extends State<MainLayout> {
           unselectedItemColor: const Color(0xFF8A94A6),
           selectedLabelStyle: const TextStyle(
             fontWeight: FontWeight.w700,
-            fontSize: 12,
+            fontSize: 14,
           ),
           unselectedLabelStyle: const TextStyle(
             fontWeight: FontWeight.w500,
@@ -93,28 +93,28 @@ class _MainLayoutState extends State<MainLayout> {
           showUnselectedLabels: true,
           items: [
             BottomNavigationBarItem(
-              icon: Icon(Icons.home_outlined),
-              activeIcon: _buildActiveNavIcon(Icons.home),
+              icon: Icon(Iconsax.home_2),
+              activeIcon: _buildActiveNavIcon(Iconsax.home_hashtag),
               label: 'Home',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.chat_bubble_outline),
-              activeIcon: _buildActiveNavIcon(Icons.chat_bubble),
+              icon: Icon(Iconsax.message),
+              activeIcon: _buildActiveNavIcon(Iconsax.message_add),
               label: 'Chats',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.calendar_month_outlined),
-              activeIcon: _buildActiveNavIcon(Icons.calendar_month),
+              icon: Icon(Iconsax.calendar),
+              activeIcon: _buildActiveNavIcon(Iconsax.calendar_add),
               label: 'Schedule',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.book_outlined),
-              activeIcon: _buildActiveNavIcon(Icons.book),
+              icon: Icon(Iconsax.book),
+              activeIcon: _buildActiveNavIcon(Iconsax.book_saved),
               label: 'Books',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.person_outline),
-              activeIcon: _buildActiveNavIcon(Icons.person),
+              icon: Icon(Iconsax.user),
+              activeIcon: _buildActiveNavIcon(Iconsax.user_add),
               label: 'Profile',
             ),
           ],
