@@ -1,4 +1,4 @@
-import 'package:edtech_app/features/auth/pages/sign_up_page.dart';
+import 'package:edulink/features/auth/pages/sign_up_page.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 

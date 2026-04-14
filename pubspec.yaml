@@ -1,4 +1,4 @@
-name: edtech_app
+name: edulink
 description: "A part of edtech platform"
 
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -36,8 +36,8 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: .\resource\logoEDULINK.png
-  adaptive_icon_foreground: .\resource\logoEDULINK.png
+  image_path: .\resource\logo1.png
+  adaptive_icon_foreground: .\resource\logo1.png
   adaptive_icon_background: "#FFFFFF" # hoặc ảnh nền
   # optional cho Android 13 themed icons:
-  adaptive_icon_monochrome: .\resource\logoEDULINK.png
+  adaptive_icon_monochrome: .\resource\logo1.png

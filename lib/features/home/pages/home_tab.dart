@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:provider/provider.dart';
 
 import '../../auth/providers/auth_provider.dart';
@@ -416,10 +417,10 @@ class _HomeTabState extends State<HomeTab> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        _buildCategoryItem(Icons.ac_unit, 'Weather'),
+        _buildCategoryItem(Iconsax.book_saved, 'History'),
         _buildCategoryItem(Icons.person_add_alt_1, 'Child'),
-        _buildCategoryItem(Icons.link, 'Medicine'),
-        _buildCategoryItem(Icons.local_hospital_outlined, 'Hospital'),
+        _buildCategoryItem(Icons.link, 'Link'),
+        _buildCategoryItem(Iconsax.story5, 'Story'),
       ],
     );
   }

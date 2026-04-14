@@ -68,7 +68,7 @@ class _RemindersManagementPageState extends State<RemindersManagementPage> {
     try {
       final result = await widget.service.listReminders(
         userId: widget.userId,
-        status: _statusFilter,
+        status: null,
         page: 0,
         size: 20,
       );
@@ -98,7 +98,7 @@ class _RemindersManagementPageState extends State<RemindersManagementPage> {
       final nextPage = _page + 1;
       final result = await widget.service.listReminders(
         userId: widget.userId,
-        status: _statusFilter,
+        status: null,
         page: nextPage,
         size: 20,
       );
@@ -161,6 +161,31 @@ class _RemindersManagementPageState extends State<RemindersManagementPage> {
     } catch (_) {
       _showMessage('Cannot cancel reminder.', onRetry: () => _cancel(reminder));
     }
+  }
+
+  ReminderStatus _effectiveStatus(Reminder reminder) {
+    if (reminder.cancelledAt != null) {
+      return ReminderStatus.cancelled;
+    }
+    if (reminder.doneAt != null) {
+      return ReminderStatus.done;
+    }
+    if (reminder.status != ReminderStatus.unknown) {
+      return reminder.status;
+    }
+    // Fallback for payloads where status is missing/unknown.
+    return reminder.scheduleAt.isBefore(DateTime.now())
+        ? ReminderStatus.done
+        : ReminderStatus.active;
+  }
+
+  List<Reminder> _filteredItems() {
+    if (_statusFilter == null) {
+      return _items;
+    }
+    return _items
+        .where((item) => _effectiveStatus(item) == _statusFilter)
+        .toList();
   }
   // ... (Kết thúc giữ nguyên logic)
 
@@ -355,13 +380,15 @@ class _RemindersManagementPageState extends State<RemindersManagementPage> {
   }
 
   Widget _buildList() {
+    final visibleItems = _filteredItems();
+
     if (_isLoading) {
       return const Center(
         child: CircularProgressIndicator(color: Color(0xFF3B82F6)),
       );
     }
 
-    if (_items.isEmpty) {
+    if (visibleItems.isEmpty && !_hasNext) {
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
@@ -401,9 +428,9 @@ class _RemindersManagementPageState extends State<RemindersManagementPage> {
 
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-      itemCount: _items.length + (_hasNext ? 1 : 0),
+      itemCount: visibleItems.length + (_hasNext ? 1 : 0),
       itemBuilder: (context, index) {
-        if (index == _items.length) {
+        if (index == visibleItems.length) {
           return Center(
             child: Padding(
               padding: const EdgeInsets.only(top: 16.0),
@@ -425,14 +452,15 @@ class _RemindersManagementPageState extends State<RemindersManagementPage> {
             ),
           );
         }
-        return _buildItem(_items[index]);
+        return _buildItem(visibleItems[index]);
       },
     );
   }
 
   Widget _buildItem(Reminder reminder) {
-    final statusVisual = _statusVisual(reminder.status);
-    final rowVisual = _rowVisual(reminder.status);
+    final effectiveStatus = _effectiveStatus(reminder);
+    final statusVisual = _statusVisual(effectiveStatus);
+    final rowVisual = _rowVisual(effectiveStatus);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -480,7 +508,7 @@ class _RemindersManagementPageState extends State<RemindersManagementPage> {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          _StatusChip(status: reminder.status),
+                          _StatusChip(status: effectiveStatus),
                         ],
                       ),
                       if ((reminder.message ?? '').isNotEmpty) ...[
@@ -517,7 +545,7 @@ class _RemindersManagementPageState extends State<RemindersManagementPage> {
                 ),
               ),
               // Nút Cancel thiết kế tinh tế hơn
-              if (reminder.canCancel)
+              if (effectiveStatus == ReminderStatus.active)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8.0),
                   child: Center(

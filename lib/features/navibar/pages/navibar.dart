@@ -1,4 +1,4 @@
-import 'package:edtech_app/features/books/pages/BooksTab.dart';
+import 'package:edulink/features/books/pages/BooksTab.dart';
 import 'package:flutter/material.dart';
 
 import '../../schedule/pages/schedule_tab.dart';
