@@ -1,5 +1,5 @@
-import 'package:edtech_app/features/profile/pages/profile_tab.dart';
-import 'package:edtech_app/features/profile/providers/profile_provider.dart';
+import 'package:edulink/features/profile/pages/profile_tab.dart';
+import 'package:edulink/features/profile/providers/profile_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 

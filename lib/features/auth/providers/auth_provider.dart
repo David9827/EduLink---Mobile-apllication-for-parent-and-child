@@ -33,7 +33,7 @@ class AuthProvider extends ChangeNotifier {
       _setLoading(false);
       return true;
     } on ApiException catch (error) {
-      _error = error.toString();
+      _error = error.userFacingMessage;
       _setLoading(false);
       return false;
     } catch (error) {
@@ -49,7 +49,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       await _service.signOut();
     } on ApiException catch (error) {
-      _error = error.toString();
+      _error = error.userFacingMessage;
     } catch (error) {
       _error = 'Unexpected error: $error';
     } finally {
@@ -77,7 +77,7 @@ class AuthProvider extends ChangeNotifier {
       _setLoading(false);
       return true;
     } on ApiException catch (error) {
-      _error = error.toString();
+      _error = error.userFacingMessage;
       _setLoading(false);
       return false;
     } catch (error) {

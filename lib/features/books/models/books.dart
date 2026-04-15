@@ -19,6 +19,7 @@ class Story {
   final DateTime? createdAt;
   final String? topicId;
 
+
   factory Story.fromJson(Map<String, dynamic> json) {
     DateTime? parsedCreatedAt;
     final rawCreatedAt = json['createdAt'] as String?;
@@ -49,6 +50,7 @@ class DraftStory {
     required this.maxAge,
     required this.status,
     this.topicId,
+    this.maxSegmentChars,
   });
 
   final String id;
@@ -59,6 +61,7 @@ class DraftStory {
   final int maxAge;
   final String status;
   final String? topicId;
+  final int? maxSegmentChars;
 
   factory DraftStory.fromJson(Map<String, dynamic> json) {
     final segments = json['segments'];
@@ -72,6 +75,14 @@ class DraftStory {
       content = parts.join('\n\n');
     }
 
+    final rawMaxSegmentChars = json['maxSegmentChars'];
+    int? maxSegmentChars;
+    if (rawMaxSegmentChars is num) {
+      maxSegmentChars = rawMaxSegmentChars.toInt();
+    } else if (rawMaxSegmentChars is String) {
+      maxSegmentChars = int.tryParse(rawMaxSegmentChars);
+    }
+
     return DraftStory(
       id: json['id'] as String? ?? '',
       title: json['title'] as String? ?? '',
@@ -81,6 +92,7 @@ class DraftStory {
       maxAge: json['maxAge'] as int? ?? 0,
       status: json['status'] as String? ?? 'DRAFT',
       topicId: json['topicId'] as String?,
+      maxSegmentChars: maxSegmentChars,
     );
   }
 }

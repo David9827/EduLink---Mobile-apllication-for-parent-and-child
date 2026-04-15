@@ -43,7 +43,7 @@ class ChatsProvider extends ChangeNotifier {
         _nextCursor = null;
         _error = 'ApiException(400): INVALID_CURSOR';
       } else {
-        _error = error.toString();
+        _error = error.userFacingMessage;
       }
     } catch (error) {
       _error = 'Unexpected error: $error';
@@ -81,7 +81,7 @@ class ChatsProvider extends ChangeNotifier {
       _nextCursor = _normalizeCursor(fetchedPage.nextCursor);
       _hasMoreMessages = fetchedPage.hasMore && _nextCursor != null;
     } on ApiException catch (error) {
-      _error = error.toString();
+      _error = error.userFacingMessage;
     } catch (error) {
       _error = 'Unexpected error: $error';
     }
@@ -126,7 +126,7 @@ class ChatsProvider extends ChangeNotifier {
       }
       _nextCursor = newCursor;
     } on ApiException catch (error) {
-      _error = error.toString();
+      _error = error.userFacingMessage;
     } catch (error) {
       _error = 'Unexpected error: $error';
     }

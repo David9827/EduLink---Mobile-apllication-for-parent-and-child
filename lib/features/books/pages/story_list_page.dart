@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/services/api_client.dart';
+import '../../../shared/widgets/retry_error_state.dart';
 import '../models/books.dart';
 import '../services/books_service.dart';
 import 'story_detail_page.dart';
@@ -40,9 +42,12 @@ class _StoryListPageState extends State<StoryListPage> {
       final stories = await _service.fetchStoriesByStatus(widget.status);
       if (!mounted) return;
       setState(() => _stories = stories);
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      setState(() => _error = error.userFacingMessage);
     } catch (error) {
       if (!mounted) return;
-      setState(() => _error = 'Load failed: $error');
+      setState(() => _error = 'Load failed. Please try again.');
     } finally {
       if (!mounted) return;
       setState(() => _isLoading = false);
@@ -73,12 +78,12 @@ class _StoryListPageState extends State<StoryListPage> {
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
-          const SizedBox(height: 80),
-          Center(
-            child: Text(
-              _error!,
-              style: const TextStyle(color: Colors.redAccent),
-            ),
+          const SizedBox(height: 40),
+          RetryErrorState(
+            message: _error!,
+            onRetry: _load,
+            title: 'Cannot load stories',
+            retryLabel: 'Retry',
           ),
         ],
       );
@@ -203,11 +208,17 @@ class _StoryListPageState extends State<StoryListPage> {
           builder: (_) => AddStoryPage(draft: draft),
         ),
       );
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.userFacingMessage)),
+      );
     } catch (error) {
       if (!mounted) return;
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Load draft failed: $error')),
+        const SnackBar(content: Text('Load draft failed. Please try again.')),
       );
     }
   }

@@ -1,6 +1,11 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/services/api_client.dart';
+import '../../../shared/widgets/retry_error_state.dart';
 import '../models/profile.dart';
 import '../providers/profile_provider.dart';
 import '../services/profile_service.dart';
@@ -15,9 +20,11 @@ class EditProfilePage extends StatefulWidget {
 }
 
 class _EditProfilePageState extends State<EditProfilePage> {
-  static const Color _primaryBlue = Color(0xFF4894FE);
-  static const Color _bg = Color(0xFFF6F8FB);
-  static const Color _textGrey = Color(0xFF7D7D7D);
+  // Bảng màu hiện đại đồng bộ với Profile Tab
+  static const Color _primaryBlue = Color(0xFF3354F4);
+  static const Color _bg = Color(0xFFF4F7FE);
+  static const Color _textDark = Color(0xFF1E293B);
+  static const Color _textGrey = Color(0xFF64748B);
 
   final _formKey = GlobalKey<FormState>();
   final _fullNameController = TextEditingController();
@@ -51,6 +58,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
     super.dispose();
   }
 
+  // =========================================================================
+  // LOGIC GIỮ NGUYÊN
+  // =========================================================================
+
   void _seed(Profile? profile) {
     if (_seeded || profile == null) return;
     _seeded = true;
@@ -67,45 +78,20 @@ class _EditProfilePageState extends State<EditProfilePage> {
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
       builder: (context) {
         return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.black12,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-              ),
+              Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey.shade200, borderRadius: BorderRadius.circular(10))),
+              const SizedBox(height: 24),
+              Text('Cập nhật ảnh đại diện', style: GoogleFonts.plusJakartaSans(fontSize: 18, fontWeight: FontWeight.bold)),
               const SizedBox(height: 16),
-              const Text(
-                'Update avatar',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 16),
-              _buildSheetItem(
-                icon: Icons.photo_library_outlined,
-                title: 'Choose from gallery',
-                onTap: () => _showSnack('Gallery picker not connected yet.'),
-              ),
-              _buildSheetItem(
-                icon: Icons.photo_camera_outlined,
-                title: 'Take a photo',
-                onTap: () => _showSnack('Camera not connected yet.'),
-              ),
-              _buildSheetItem(
-                icon: Icons.delete_outline,
-                title: 'Remove current avatar',
-                isDestructive: true,
-                onTap: () => _showSnack('Remove avatar not connected yet.'),
-              ),
+              _buildSheetItem(icon: Iconsax.gallery, title: 'Chọn từ thư viện', onTap: () => _showSnack('Gallery picker not connected yet.')),
+              _buildSheetItem(icon: Iconsax.camera, title: 'Chụp ảnh mới', onTap: () => _showSnack('Camera not connected yet.')),
+              _buildSheetItem(icon: Iconsax.trash, title: 'Xóa ảnh hiện tại', isDestructive: true, onTap: () => _showSnack('Remove avatar not connected yet.')),
             ],
           ),
         );
@@ -116,7 +102,14 @@ class _EditProfilePageState extends State<EditProfilePage> {
   void _showSnack(String message) {
     if (!mounted) return;
     Navigator.of(context).pop();
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message, style: const TextStyle(fontWeight: FontWeight.w600)),
+        backgroundColor: _textDark,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
   }
 
   Future<void> _save() async {
@@ -125,420 +118,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
     await Future<void>.delayed(const Duration(milliseconds: 800));
     if (!mounted) return;
     setState(() => _isSaving = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Profile updated (UI only).')),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final provider = context.watch<ProfilesProvider>();
-    final profile = provider.profile;
-    _seed(profile);
-
-    if (provider.isLoading && profile == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
-
-    if (provider.error != null && profile == null) {
-      return Scaffold(
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(provider.error!, textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              ElevatedButton(
-                onPressed: provider.fetchProfile,
-                child: const Text('Retry'),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return Scaffold(
-      backgroundColor: _bg,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        title: const Text('Edit profile', style: TextStyle(color: Colors.black)),
-        iconTheme: const IconThemeData(color: Colors.black),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            children: [
-              _buildHeader(profile?.avatarUrl),
-              const SizedBox(height: 20),
-              _buildSection(
-                title: 'Personal details',
-                subtitle: 'Make sure this information is accurate.',
-                child: Column(
-                  children: [
-                    _buildField(
-                      controller: _fullNameController,
-                      label: 'Full name',
-                      hint: 'Your full name',
-                      icon: Icons.person_outline,
-                      validator: _requiredValidator,
-                    ),
-                    _buildField(
-                      controller: _emailController,
-                      label: 'Email',
-                      hint: 'you@email.com',
-                      icon: Icons.email_outlined,
-                      keyboardType: TextInputType.emailAddress,
-                      validator: _requiredValidator,
-                    ),
-                    _buildField(
-                      controller: _phoneController,
-                      label: 'Phone',
-                      hint: '+84 123 456 789',
-                      icon: Icons.phone_outlined,
-                      keyboardType: TextInputType.phone,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              _buildSection(
-                title: 'Role & bio',
-                subtitle: 'Let others know who you are.',
-                child: Column(
-                  children: [
-                    _buildField(
-                      controller: _roleController,
-                      label: 'Role',
-                      hint: 'Student / Teacher',
-                      icon: Icons.badge_outlined,
-                      validator: _requiredValidator,
-                    ),
-                    _buildField(
-                      controller: _bioController,
-                      label: 'Bio',
-                      hint: 'A short introduction',
-                      icon: Icons.notes_outlined,
-                      maxLines: 3,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              _buildSection(
-                title: 'Status',
-                subtitle: 'Control whether your profile is visible.',
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        _isActive ? 'Active profile' : 'Hidden profile',
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                    Switch(
-                      value: _isActive,
-                      activeColor: _primaryBlue,
-                      onChanged: (value) => setState(() => _isActive = value),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              _buildSection(
-                title: 'Change password',
-                subtitle: 'Use a strong password with at least 8 characters.',
-                child: Column(
-                  children: [
-                    _buildField(
-                      controller: _currentPasswordController,
-                      label: 'Current password',
-                      hint: 'Enter current password',
-                      icon: Icons.lock_outline,
-                      obscureText: !_showCurrentPassword,
-                      suffixIcon: IconButton(
-                        onPressed: () => setState(
-                          () => _showCurrentPassword = !_showCurrentPassword,
-                        ),
-                        icon: Icon(
-                          _showCurrentPassword ? Icons.visibility_off : Icons.visibility,
-                          color: _textGrey,
-                        ),
-                      ),
-                      validator: _currentPasswordValidator,
-                    ),
-                    _buildField(
-                      controller: _newPasswordController,
-                      label: 'New password',
-                      hint: 'Create new password',
-                      icon: Icons.lock_reset,
-                      obscureText: !_showNewPassword,
-                      suffixIcon: IconButton(
-                        onPressed: () => setState(() => _showNewPassword = !_showNewPassword),
-                        icon: Icon(
-                          _showNewPassword ? Icons.visibility_off : Icons.visibility,
-                          color: _textGrey,
-                        ),
-                      ),
-                      validator: _newPasswordValidator,
-                    ),
-                    _buildField(
-                      controller: _confirmPasswordController,
-                      label: 'Confirm password',
-                      hint: 'Re-enter new password',
-                      icon: Icons.lock_outline,
-                      obscureText: !_showConfirmPassword,
-                      suffixIcon: IconButton(
-                        onPressed: () => setState(
-                          () => _showConfirmPassword = !_showConfirmPassword,
-                        ),
-                        icon: Icon(
-                          _showConfirmPassword ? Icons.visibility_off : Icons.visibility,
-                          color: _textGrey,
-                        ),
-                      ),
-                      validator: _confirmPasswordValidator,
-                    ),
-                    if (_passwordError != null) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        _passwordError!,
-                        style: const TextStyle(color: Colors.redAccent, fontSize: 12),
-                      ),
-                    ],
-                    const SizedBox(height: 4),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton(
-                        onPressed: _isSaving ? null : _changePassword,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: _primaryBlue,
-                          side: const BorderSide(color: _primaryBlue),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: const Text('Update password'),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _isSaving ? null : _save,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _primaryBlue,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    elevation: 0,
-                  ),
-                  child: Text(_isSaving ? 'Saving...' : 'Save changes'),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Tip: tap the avatar to update your photo.',
-                style: TextStyle(color: _textGrey, fontSize: 12),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeader(String? avatarUrl) {
-    final resolvedUrl = (avatarUrl ?? '').isNotEmpty
-        ? avatarUrl!
-        : 'https://i.pravatar.cc/300?img=44';
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFE7F0FF), Color(0xFFF8FAFF)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 18,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          GestureDetector(
-            onTap: _showAvatarSheet,
-            child: Stack(
-              alignment: Alignment.bottomRight,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                  child: CircleAvatar(
-                    radius: 58,
-                    backgroundImage: NetworkImage(resolvedUrl),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: _primaryBlue,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 2),
-                  ),
-                  child: const Icon(Icons.edit, size: 16, color: Colors.white),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            'Tap to update avatar',
-            style: TextStyle(fontSize: 13, color: _textGrey),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSection({
-    required String title,
-    required String subtitle,
-    required Widget child,
-  }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 4),
-          Text(subtitle, style: const TextStyle(fontSize: 12, color: _textGrey)),
-          const SizedBox(height: 14),
-          child,
-        ],
-      ),
-    );
-  }
-
-  Widget _buildField({
-    required TextEditingController controller,
-    required String label,
-    required String hint,
-    required IconData icon,
-    TextInputType keyboardType = TextInputType.text,
-    int maxLines = 1,
-    bool obscureText = false,
-    Widget? suffixIcon,
-    String? Function(String?)? validator,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: TextFormField(
-        controller: controller,
-        keyboardType: keyboardType,
-        maxLines: maxLines,
-        validator: validator,
-        decoration: InputDecoration(
-          labelText: label,
-          hintText: hint,
-          prefixIcon: Icon(icon, color: _primaryBlue),
-          suffixIcon: suffixIcon,
-          filled: true,
-          fillColor: const Color(0xFFF9FAFC),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide.none,
-          ),
-        ),
-        obscureText: obscureText,
-      ),
-    );
-  }
-
-  String? _requiredValidator(String? value) {
-    if (value == null || value.trim().isEmpty) {
-      return 'Required';
-    }
-    return null;
-  }
-
-  bool get _passwordFieldsEmpty {
-    return _currentPasswordController.text.trim().isEmpty &&
-        _newPasswordController.text.trim().isEmpty &&
-        _confirmPasswordController.text.trim().isEmpty;
-  }
-
-  String? _currentPasswordValidator(String? value) {
-    if (!_isChangingPassword && _passwordFieldsEmpty) {
-      return null;
-    }
-    if (value == null || value.trim().isEmpty) {
-      return 'Required';
-    }
-    return null;
-  }
-
-  String? _newPasswordValidator(String? value) {
-    if (!_isChangingPassword && _passwordFieldsEmpty) {
-      return null;
-    }
-    if (value == null || value.trim().isEmpty) {
-      return 'Required';
-    }
-    if (value.trim().length < 8) {
-      return 'At least 8 characters';
-    }
-    return null;
-  }
-
-  String? _confirmPasswordValidator(String? value) {
-    if (!_isChangingPassword && _passwordFieldsEmpty) {
-      return null;
-    }
-    if (value == null || value.trim().isEmpty) {
-      return 'Required';
-    }
-    if (value.trim() != _newPasswordController.text.trim()) {
-      return 'Passwords do not match';
-    }
-    return null;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile updated (UI only).'), backgroundColor: Colors.green));
   }
 
   Future<void> _changePassword() async {
-    setState(() {
-      _isChangingPassword = true;
-      _passwordError = null;
-    });
+    setState(() { _isChangingPassword = true; _passwordError = null; });
     if (!_formKey.currentState!.validate()) {
       setState(() => _isChangingPassword = false);
       return;
@@ -551,53 +135,283 @@ class _EditProfilePageState extends State<EditProfilePage> {
         newPassword: _newPasswordController.text.trim(),
         confirmPassword: _confirmPasswordController.text.trim(),
       );
+    } on ApiException catch (error) {
+      setState(() => _passwordError = error.userFacingMessage);
     } catch (error) {
-      setState(() => _passwordError = error.toString());
+      setState(() => _passwordError = 'Update password failed: $error');
     }
     if (!mounted) return;
-    setState(() {
-      _isSaving = false;
-      _isChangingPassword = false;
-    });
+    setState(() { _isSaving = false; _isChangingPassword = false; });
     if (_passwordError != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_passwordError!)),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_passwordError!), backgroundColor: Colors.redAccent));
       return;
     }
     _currentPasswordController.clear();
     _newPasswordController.clear();
     _confirmPasswordController.clear();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Password updated successfully.')),
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Password updated successfully.'), backgroundColor: Colors.green));
+  }
+
+  // =========================================================================
+  // UI LỘT XÁC
+  // =========================================================================
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<ProfilesProvider>();
+    final profile = provider.profile;
+    _seed(profile);
+
+    if (provider.isLoading && profile == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+
+    if (provider.error != null && profile == null) {
+      return Scaffold(
+        body: RetryErrorState(message: provider.error!, onRetry: provider.fetchProfile, title: 'Cannot load profile', retryLabel: 'Retry'),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: _bg,
+      appBar: AppBar(
+        backgroundColor: _bg,
+        elevation: 0,
+        centerTitle: true,
+        title: Text('Chỉnh sửa hồ sơ', style: GoogleFonts.plusJakartaSans(color: _textDark, fontWeight: FontWeight.bold, fontSize: 18)),
+        leading: IconButton(icon: const Icon(Iconsax.arrow_left_2, color: Colors.black), onPressed: () => Navigator.pop(context)),
+      ),
+      body: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 40),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            children: [
+              // Avatar Section
+              _buildAvatarHeader(profile?.avatarUrl),
+
+              const SizedBox(height: 32),
+
+              // 1. Personal Details Card
+              _buildSectionCard(
+                title: 'Thông tin cá nhân',
+                child: Column(
+                  children: [
+                    _buildField(controller: _fullNameController, label: 'Họ và tên', icon: Iconsax.user, validator: _requiredValidator),
+                    _buildField(controller: _emailController, label: 'Email', icon: Iconsax.sms, keyboardType: TextInputType.emailAddress, validator: _requiredValidator),
+                    _buildField(controller: _phoneController, label: 'Số điện thoại', icon: Iconsax.call, keyboardType: TextInputType.phone),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              // 2. Role & Bio & Status Card
+              _buildSectionCard(
+                title: 'Vai trò & Tiểu sử',
+                child: Column(
+                  children: [
+                    _buildField(controller: _roleController, label: 'Vai trò (Role)', icon: Iconsax.tag, validator: _requiredValidator),
+                    _buildField(controller: _bioController, label: 'Tiểu sử', icon: Iconsax.document_text, maxLines: 3),
+                    const SizedBox(height: 12),
+                    // Công tắc trạng thái
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(16)),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(color: _isActive ? Colors.green.withOpacity(0.1) : Colors.red.withOpacity(0.1), shape: BoxShape.circle),
+                            child: Icon(Iconsax.profile_circle, size: 18, color: _isActive ? Colors.green : Colors.red),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Trạng thái hồ sơ', style: GoogleFonts.inter(fontWeight: FontWeight.w600, color: _textDark, fontSize: 14)),
+                                Text(_isActive ? 'Đang hoạt động (Công khai)' : 'Đang ẩn', style: TextStyle(color: _textGrey, fontSize: 12)),
+                              ],
+                            ),
+                          ),
+                          CupertinoSwitch(value: _isActive, activeColor: _primaryBlue, onChanged: (v) => setState(() => _isActive = v)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              // 3. Password Card
+              _buildSectionCard(
+                title: 'Đổi mật khẩu',
+                child: Column(
+                  children: [
+                    _buildField(
+                      controller: _currentPasswordController, label: 'Mật khẩu hiện tại', icon: Iconsax.lock, obscureText: !_showCurrentPassword,
+                      suffixIcon: IconButton(onPressed: () => setState(() => _showCurrentPassword = !_showCurrentPassword), icon: Icon(_showCurrentPassword ? Iconsax.eye_slash : Iconsax.eye, color: _textGrey)),
+                      validator: _currentPasswordValidator,
+                    ),
+                    _buildField(
+                      controller: _newPasswordController, label: 'Mật khẩu mới', icon: Iconsax.password_check, obscureText: !_showNewPassword,
+                      suffixIcon: IconButton(onPressed: () => setState(() => _showNewPassword = !_showNewPassword), icon: Icon(_showNewPassword ? Iconsax.eye_slash : Iconsax.eye, color: _textGrey)),
+                      validator: _newPasswordValidator,
+                    ),
+                    _buildField(
+                      controller: _confirmPasswordController, label: 'Xác nhận mật khẩu mới', icon: Iconsax.lock, obscureText: !_showConfirmPassword,
+                      suffixIcon: IconButton(onPressed: () => setState(() => _showConfirmPassword = !_showConfirmPassword), icon: Icon(_showConfirmPassword ? Iconsax.eye_slash : Iconsax.eye, color: _textGrey)),
+                      validator: _confirmPasswordValidator,
+                    ),
+                    if (_passwordError != null)
+                      Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(_passwordError!, style: const TextStyle(color: Colors.redAccent, fontSize: 13, fontWeight: FontWeight.bold))),
+
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton(
+                        onPressed: _isSaving ? null : _changePassword,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: _primaryBlue, side: const BorderSide(color: _primaryBlue, width: 1.5),
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        ),
+                        child: const Text('Cập nhật mật khẩu', style: TextStyle(fontWeight: FontWeight.bold)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 40),
+
+              // Main Save Button
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _isSaving ? null : _save,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _primaryBlue,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 18),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    elevation: 4,
+                    shadowColor: _primaryBlue.withOpacity(0.4),
+                  ),
+                  child: _isSaving
+                      ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                      : Text('Lưu thay đổi', style: GoogleFonts.plusJakartaSans(fontSize: 16, fontWeight: FontWeight.bold)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
-  Widget _buildSheetItem({
-    required IconData icon,
-    required String title,
-    bool isDestructive = false,
-    required VoidCallback onTap,
+  // --- WIDGETS ---
+
+  Widget _buildAvatarHeader(String? avatarUrl) {
+    final resolvedUrl = (avatarUrl ?? '').isNotEmpty ? avatarUrl! : 'https://i.pravatar.cc/300?img=44';
+    return Center(
+      child: GestureDetector(
+        onTap: _showAvatarSheet,
+        child: Stack(
+          alignment: Alignment.bottomRight,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: _primaryBlue.withOpacity(0.3), width: 2)),
+              child: CircleAvatar(radius: 54, backgroundColor: Colors.grey.shade200, backgroundImage: NetworkImage(resolvedUrl)),
+            ),
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(color: _primaryBlue, shape: BoxShape.circle, border: Border.all(color: _bg, width: 3)),
+              child: const Icon(Iconsax.camera, size: 16, color: Colors.white),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionCard({required String title, required Widget child}) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 15, offset: const Offset(0, 5))],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: GoogleFonts.plusJakartaSans(fontSize: 16, fontWeight: FontWeight.bold, color: _textDark)),
+          const SizedBox(height: 20),
+          child,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildField({
+    required TextEditingController controller, required String label, required IconData icon,
+    TextInputType keyboardType = TextInputType.text, int maxLines = 1, bool obscureText = false,
+    Widget? suffixIcon, String? Function(String?)? validator,
   }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: TextFormField(
+        controller: controller,
+        keyboardType: keyboardType,
+        maxLines: maxLines,
+        validator: validator,
+        obscureText: obscureText,
+        style: GoogleFonts.inter(color: _textDark, fontSize: 14),
+        decoration: InputDecoration(
+          labelText: label,
+          labelStyle: TextStyle(color: _textGrey, fontSize: 14),
+          prefixIcon: Icon(icon, color: _textGrey, size: 20),
+          suffixIcon: suffixIcon,
+          filled: true,
+          fillColor: const Color(0xFFF8FAFC),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: _primaryBlue, width: 1.5)),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSheetItem({required IconData icon, required String title, bool isDestructive = false, required VoidCallback onTap}) {
     return ListTile(
-      contentPadding: EdgeInsets.zero,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       leading: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: isDestructive ? const Color(0xFFFFECEC) : const Color(0xFFEAF2FF),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Icon(icon, color: isDestructive ? Colors.redAccent : _primaryBlue),
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(color: isDestructive ? Colors.red.shade50 : const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(12)),
+        child: Icon(icon, color: isDestructive ? Colors.redAccent : _primaryBlue, size: 20),
       ),
-      title: Text(
-        title,
-        style: TextStyle(
-          fontWeight: FontWeight.w600,
-          color: isDestructive ? Colors.redAccent : Colors.black,
-        ),
-      ),
+      title: Text(title, style: GoogleFonts.inter(fontWeight: FontWeight.w600, color: isDestructive ? Colors.redAccent : _textDark)),
       onTap: onTap,
     );
+  }
+
+  // --- VALIDATORS GIỮ NGUYÊN ---
+  String? _requiredValidator(String? value) => (value == null || value.trim().isEmpty) ? 'Bắt buộc' : null;
+  bool get _passwordFieldsEmpty => _currentPasswordController.text.trim().isEmpty && _newPasswordController.text.trim().isEmpty && _confirmPasswordController.text.trim().isEmpty;
+  String? _currentPasswordValidator(String? value) => (!_isChangingPassword && _passwordFieldsEmpty) ? null : ((value == null || value.trim().isEmpty) ? 'Bắt buộc' : null);
+  String? _newPasswordValidator(String? value) {
+    if (!_isChangingPassword && _passwordFieldsEmpty) return null;
+    if (value == null || value.trim().isEmpty) return 'Bắt buộc';
+    if (value.trim().length < 8) return 'Ít nhất 8 ký tự';
+    return null;
+  }
+  String? _confirmPasswordValidator(String? value) {
+    if (!_isChangingPassword && _passwordFieldsEmpty) return null;
+    if (value == null || value.trim().isEmpty) return 'Bắt buộc';
+    if (value.trim() != _newPasswordController.text.trim()) return 'Mật khẩu không khớp';
+    return null;
   }
 }

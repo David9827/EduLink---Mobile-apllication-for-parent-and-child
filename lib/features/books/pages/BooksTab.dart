@@ -9,7 +9,9 @@ import '../providers/books_provider.dart';
 import 'story_detail_page.dart';
 import 'add_story_page.dart';
 import 'story_list_page.dart';
-
+import '../../../shared/widgets/retry_error_state.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:iconsax/iconsax.dart';
 class BooksTab extends StatefulWidget {
   const BooksTab({super.key});
   static const String routeName = '/books';
@@ -82,14 +84,25 @@ class _BooksTabState extends State<BooksTab> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          GestureDetector(
+                          InkWell(
                             onTap: () => _openMenu(context),
-                            child: const Icon(Icons.menu, color: Colors.white, size: 30),
+                            borderRadius: BorderRadius.circular(8), // Bo góc cho vùng gợn sóng (tuỳ chọn)
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), // Mở rộng vùng bấm cho dễ chạm
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min, // Giữ cụm này nhỏ gọn
+                                children: const [
+                                  Icon(Iconsax.menu_board5, color: Colors.white, size: 30),
+                                  SizedBox(width: 8), // Khoảng cách giữa icon và chữ
+                                  Text(
+                                    'Provider place',
+                                    style: TextStyle(color: Colors.white, fontSize: 16),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
-                          const Text(
-                            'Reading App',
-                            style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
-                          ),
+
                           CircleAvatar(
                             radius: 18,
                             backgroundColor: Colors.white.withOpacity(0.5),
@@ -97,7 +110,17 @@ class _BooksTabState extends State<BooksTab> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 35),
+                      Text(
+                        'Reading App',
+                        style: GoogleFonts.playwriteIe(
+                          textStyle: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 32,
+                            //fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 25),
                       Text(
                         'You have ${stories.length} stories!',
                         style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
@@ -349,13 +372,18 @@ class _BooksTabState extends State<BooksTab> {
 
     if (provider.error != null && provider.stories.isEmpty) {
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 40),
-        child: Center(
-          child: Text(
-            provider.error!,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.redAccent),
-          ),
+        padding: const EdgeInsets.symmetric(vertical: 20),
+        child: RetryErrorState(
+          message: provider.error!,
+          onRetry: () {
+            if (provider.query.isEmpty) {
+              provider.loadStories();
+            } else {
+              provider.searchStories(provider.query);
+            }
+          },
+          title: 'Cannot load stories',
+          retryLabel: 'Retry',
         ),
       );
     }

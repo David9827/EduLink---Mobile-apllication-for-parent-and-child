@@ -5,12 +5,14 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:table_calendar/table_calendar.dart';
+import 'package:iconsax/iconsax.dart';
 
 import '../../auth/providers/auth_provider.dart';
 import '../../home/models/child_profile.dart';
 import '../../home/models/robot.dart';
 import '../../home/providers/children_provider.dart';
 import '../../home/providers/robots_provider.dart';
+import '../../../shared/widgets/retry_error_state.dart';
 import '../models/reminder.dart';
 import '../services/reminder_service.dart';
 import 'reminders_management_page.dart';
@@ -26,7 +28,7 @@ class SchedulerTab extends StatefulWidget {
 class _SchedulerTabState extends State<SchedulerTab> {
   final ReminderService _service = ReminderService();
   final DateFormat _timeFormat = DateFormat('HH:mm');
-  final DateFormat _dateTimeFormat = DateFormat('dd/MM/yyyy HH:mm');
+  final DateFormat _dateTimeFormat = DateFormat('dd/MM/yyyy • HH:mm');
 
   DateTime _focusedDay = DateUtils.dateOnly(DateTime.now());
   DateTime _selectedDay = DateUtils.dateOnly(DateTime.now());
@@ -37,14 +39,12 @@ class _SchedulerTabState extends State<SchedulerTab> {
   String? _error;
   Timer? _clockTimer;
 
-  final Color orangeColor = const Color(0xFFFF7A51);
-  final Color greenColor = const Color(0xFF4FB987);
-  final Color lightGreyBg = const Color(0xFFF6F7F9);
-  final Color textGrey = const Color(0xFF9E9E9E);
-  final Color pageBgTop = const Color(0xFFF2F8FF);
-  final Color pageBgBottom = const Color(0xFFFFFFFF);
-  final Color cardStroke = const Color(0xFFE7EEF7);
-  final Color accentBlue = const Color(0xFF3F8CFF);
+  // Bảng màu mới - Đồng bộ với trang Management
+  final Color pageBgTop = const Color(0xFFF8FAFC);
+  final Color pageBgBottom = const Color(0xFFF1F5F9);
+  final Color accentBlue = const Color(0xFF3B82F6);
+  final Color textDark = const Color(0xFF1E293B);
+  final Color textMuted = const Color(0xFF64748B);
 
   @override
   void initState() {
@@ -185,35 +185,65 @@ class _SchedulerTabState extends State<SchedulerTab> {
     if (slotReminders.length > 1) {
       await showModalBottomSheet<void>(
         context: context,
+        backgroundColor: Colors.white,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
         ),
         builder: (ctx) {
           return SafeArea(
             child: Padding(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Reminders at ${_timeFormat.format(slotStart)}',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE2E8F0),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Reminders at ${_timeFormat.format(slotStart)}',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: textDark,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                   ...slotReminders.map(
-                    (item) => ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(item.title),
-                      subtitle: Text(_dateTimeFormat.format(item.scheduleAt)),
-                      trailing: _StatusBadge(status: item.status),
-                      onTap: () async {
-                        Navigator.of(ctx).pop();
-                        await _openDetail(item);
-                      },
+                    (item) => Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      child: ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        title: Text(
+                          item.title,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: Text(
+                          _dateTimeFormat.format(item.scheduleAt),
+                          style: TextStyle(color: textMuted, fontSize: 12),
+                        ),
+                        trailing: _StatusBadge(status: item.status),
+                        onTap: () async {
+                          Navigator.of(ctx).pop();
+                          await _openDetail(item);
+                        },
+                      ),
                     ),
                   ),
                 ],
@@ -229,28 +259,19 @@ class _SchedulerTabState extends State<SchedulerTab> {
   }
 
   DateTime _bangkokNow() {
-    final now = DateTime.now().toUtc().add(const Duration(hours: 7));
-    return DateTime(
-      now.year,
-      now.month,
-      now.day,
-      now.hour,
-      now.minute,
-      now.second,
-    );
+    return _asBangkok(DateTime.now());
   }
 
   bool _isFutureBangkok(DateTime scheduleAt) {
-    final input = DateTime(
-      scheduleAt.year,
-      scheduleAt.month,
-      scheduleAt.day,
-      scheduleAt.hour,
-      scheduleAt.minute,
-    );
-    return input.isAfter(_bangkokNow());
+    return _asBangkok(scheduleAt).isAfter(_bangkokNow());
   }
 
+  DateTime _asBangkok(DateTime value) {
+    return (value.isUtc ? value : value.toUtc()).add(const Duration(hours: 7));
+  }
+  // --- KẾT THÚC GIỮ NGUYÊN LOGIC ---
+
+  // LÀM MỚI BOTTOM SHEETS
   Future<DateTime?> _openDateTimePickerSheet(
     BuildContext context,
     DateTime initial,
@@ -261,65 +282,80 @@ class _SchedulerTabState extends State<SchedulerTab> {
     return showModalBottomSheet<DateTime>(
       context: context,
       isScrollControlled: true,
+      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
       builder: (sheetContext) {
         return StatefulBuilder(
           builder: (context, setSheetState) {
             return Padding(
               padding: EdgeInsets.fromLTRB(
-                20,
+                24,
                 16,
-                20,
-                MediaQuery.of(sheetContext).viewInsets.bottom + 20,
+                24,
+                MediaQuery.of(sheetContext).viewInsets.bottom + 24,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE2E8F0),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
                     'Select Date & Time',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: textDark,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      const Icon(
-                        Icons.access_time,
-                        size: 16,
-                        color: Color(0xFF6B7280),
-                      ),
-                      const SizedBox(width: 6),
+                      Icon(Iconsax.clock, size: 16, color: accentBlue),
+                      const SizedBox(width: 8),
                       Text(
-                        'Current (Bangkok): ${_dateTimeFormat.format(now)}',
-                        style: const TextStyle(
-                          color: Color(0xFF6B7280),
-                          fontSize: 12,
+                        'Current (BKK): ${_dateTimeFormat.format(now)}',
+                        style: TextStyle(
+                          color: accentBlue,
+                          fontSize: 13,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 24),
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF6F7F9),
-                      borderRadius: BorderRadius.circular(12),
+                      color: const Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.circular(16),
                     ),
-                    child: Text(
-                      _dateTimeFormat.format(draft),
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    child: Center(
+                      child: Text(
+                        _dateTimeFormat.format(draft),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 18,
+                          color: textDark,
+                        ),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 16),
                   SizedBox(
-                    height: 220,
+                    height: 200,
                     child: CupertinoDatePicker(
                       mode: CupertinoDatePickerMode.dateAndTime,
                       initialDateTime: draft,
@@ -331,26 +367,48 @@ class _SchedulerTabState extends State<SchedulerTab> {
                       ),
                       use24hFormat: true,
                       minuteInterval: 1,
-                      onDateTimeChanged: (value) {
-                        setSheetState(() => draft = value);
-                      },
+                      onDateTimeChanged: (value) =>
+                          setSheetState(() => draft = value),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 24),
                   Row(
                     children: [
                       Expanded(
                         child: OutlinedButton(
                           onPressed: () => Navigator.of(sheetContext).pop(),
-                          child: const Text('Close'),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            side: const BorderSide(color: Color(0xFFE2E8F0)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          child: Text(
+                            'Close',
+                            style: TextStyle(
+                              color: textMuted,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: FilledButton(
                           onPressed: () =>
                               Navigator.of(sheetContext).pop(draft),
-                          child: const Text('Apply'),
+                          style: FilledButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            backgroundColor: accentBlue,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          child: const Text(
+                            'Apply Time',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
                         ),
                       ),
                     ],
@@ -367,7 +425,7 @@ class _SchedulerTabState extends State<SchedulerTab> {
   Future<void> _openCreateSheet(DateTime slotStart) async {
     final userId = _currentUserId();
     if (!_isUuid(userId)) {
-      _show('Tai khoan hien tai khong co userId hop le de tao nhac nho.');
+      _show('Current account has no valid userId to create reminder.');
       return;
     }
 
@@ -393,19 +451,19 @@ class _SchedulerTabState extends State<SchedulerTab> {
     String? robotId =
         selectedRobot ?? (robots.isNotEmpty ? robots.first.id : null);
     String? childId = children.isNotEmpty ? children.first.id : null;
-    if (robotId != null && !robots.any((e) => e.id == robotId)) {
-      robotId = null;
-    }
-    if (childId != null && !children.any((e) => e.id == childId)) {
+    if (robotId != null && !robots.any((e) => e.id == robotId)) robotId = null;
+    if (childId != null && !children.any((e) => e.id == childId))
       childId = null;
-    }
     bool isSubmitting = false;
     String? error;
 
     final created = await showModalBottomSheet<Reminder>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+      ),
       builder: (sheetCtx) {
         return StatefulBuilder(
           builder: (ctx, setModal) {
@@ -415,9 +473,7 @@ class _SchedulerTabState extends State<SchedulerTab> {
                 return;
               }
               if (!_isFutureBangkok(scheduleAt)) {
-                setModal(
-                  () => error = 'scheduleAt must be in future (Asia/Bangkok).',
-                );
+                setModal(() => error = 'Time must be in the future.');
                 return;
               }
 
@@ -454,360 +510,302 @@ class _SchedulerTabState extends State<SchedulerTab> {
               }
             }
 
-            InputDecoration fieldDecoration(String label, {IconData? icon}) {
+            // Design Input chuẩn Tailwind
+            InputDecoration fieldDeco(String label, IconData icon) {
               return InputDecoration(
                 labelText: label,
-                labelStyle: const TextStyle(
-                  color: Color(0xFF6D7C92),
-                  fontWeight: FontWeight.w600,
+                labelStyle: TextStyle(
+                  color: textMuted,
+                  fontWeight: FontWeight.w500,
                 ),
                 filled: true,
-                fillColor: Colors.white.withValues(alpha: 0.92),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 14,
+                fillColor: const Color(0xFFF8FAFC),
+                prefixIcon: Icon(
+                  icon,
+                  size: 20,
+                  color: const Color(0xFF94A3B8),
                 ),
-                prefixIcon: icon == null
-                    ? null
-                    : Icon(icon, size: 18, color: const Color(0xFF5E7AA3)),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: Color(0xFFD8E3F4)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide.none,
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(color: accentBlue, width: 1.3),
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(color: accentBlue, width: 2),
                 ),
+                contentPadding: const EdgeInsets.all(16),
               );
             }
 
-            return Padding(
-              padding: EdgeInsets.zero,
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFF3F8FF), Color(0xFFFFFFFF)],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(28),
-                  ),
-                  border: Border.all(color: const Color(0xFFE1EAF8)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF1B4670).withValues(alpha: 0.12),
-                      blurRadius: 28,
-                      offset: const Offset(0, -6),
-                    ),
-                  ],
+            return SafeArea(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  24,
+                  16,
+                  24,
+                  MediaQuery.of(ctx).viewInsets.bottom + 24,
                 ),
-                child: SafeArea(
-                  top: false,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-                    child: SingleChildScrollView(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 40,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE2E8F0),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      Row(
                         children: [
-                          Center(
-                            child: Container(
-                              width: 44,
-                              height: 5,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFCFDAEA),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 14),
                           Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(14),
+                            padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFE7F0FF), Color(0xFFF7FAFF)],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
+                              color: const Color(0xFFEFF6FF),
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: const Color(0xFFD4E3FB),
-                              ),
                             ),
-                            child: Row(
-                              children: const [
-                                CircleAvatar(
-                                  radius: 16,
-                                  backgroundColor: Color(0xFFD9E9FF),
-                                  child: Icon(
-                                    Icons.notifications_active_outlined,
-                                    color: Color(0xFF3F8CFF),
-                                    size: 18,
-                                  ),
-                                ),
-                                SizedBox(width: 10),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'Create Reminder',
-                                        style: TextStyle(
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.w800,
-                                          color: Color(0xFF2B4673),
-                                        ),
-                                      ),
-                                      SizedBox(height: 2),
-                                      Text(
-                                        'Set time and assign child/robot',
-                                        style: TextStyle(
-                                          color: Color(0xFF6F7F96),
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
+                            child: Icon(
+                              Iconsax.add_square,
+                              color: accentBlue,
+                              size: 24,
                             ),
                           ),
-                          const SizedBox(height: 14),
-                          TextField(
-                            controller: title,
-                            decoration: fieldDecoration(
-                              'Title *',
-                              icon: Icons.title_rounded,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          TextField(
-                            controller: message,
-                            minLines: 2,
-                            maxLines: 4,
-                            decoration: fieldDecoration(
-                              'Message',
-                              icon: Icons.notes_rounded,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          InkWell(
-                            onTap: isSubmitting
-                                ? null
-                                : () async {
-                                    final selected =
-                                        await _openDateTimePickerSheet(
-                                          ctx,
-                                          scheduleAt,
-                                        );
-                                    if (selected == null || !ctx.mounted) {
-                                      return;
-                                    }
-                                    setModal(() => scheduleAt = selected);
-                                  },
-                            borderRadius: BorderRadius.circular(14),
-                            child: Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 14,
-                              ),
-                              decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [
-                                    Color(0xFFEFF5FF),
-                                    Color(0xFFF9FBFF),
-                                  ],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                ),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: const Color(0xFFD8E4F7),
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 28,
-                                    height: 28,
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFDDEAFF),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: const Icon(
-                                      Icons.schedule_rounded,
-                                      size: 17,
-                                      color: Color(0xFF3F76C5),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Text(
-                                    _dateTimeFormat.format(scheduleAt),
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      color: Color(0xFF33465F),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          DropdownButtonFormField<String?>(
-                            initialValue: childId,
-                            decoration: fieldDecoration(
-                              'Child',
-                              icon: Icons.child_care_rounded,
-                            ),
-                            dropdownColor: Colors.white,
-                            items: [
-                              const DropdownMenuItem<String?>(
-                                value: null,
-                                child: Text('No child'),
-                              ),
-                              ...children.map(
-                                (c) => DropdownMenuItem<String?>(
-                                  value: c.id,
-                                  child: Text(c.name),
-                                ),
-                              ),
-                            ],
-                            onChanged: isSubmitting
-                                ? null
-                                : (v) => setModal(() => childId = v),
-                          ),
-                          const SizedBox(height: 10),
-                          DropdownButtonFormField<String?>(
-                            initialValue: robotId,
-                            decoration: fieldDecoration(
-                              'Robot',
-                              icon: Icons.smart_toy_outlined,
-                            ),
-                            dropdownColor: Colors.white,
-                            items: [
-                              const DropdownMenuItem<String?>(
-                                value: null,
-                                child: Text('No robot'),
-                              ),
-                              ...robots.map(
-                                (r) => DropdownMenuItem<String?>(
-                                  value: r.id,
-                                  child: Text(r.name.isEmpty ? r.id : r.name),
-                                ),
-                              ),
-                            ],
-                            onChanged: isSubmitting
-                                ? null
-                                : (v) => setModal(() => robotId = v),
-                          ),
-                          if (error != null) ...[
-                            const SizedBox(height: 12),
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 10,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFFF1F2),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: const Color(0xFFFCCED2),
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.error_outline_rounded,
-                                    color: Color(0xFFBE123C),
-                                    size: 18,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      error!,
-                                      style: const TextStyle(
-                                        color: Color(0xFF9F1239),
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: 16),
-                          Row(
+                          const SizedBox(width: 16),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Expanded(
-                                child: OutlinedButton(
-                                  onPressed: isSubmitting
-                                      ? null
-                                      : () {
-                                          Navigator.of(sheetCtx).pop();
-                                        },
-                                  style: OutlinedButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 13,
-                                    ),
-                                    foregroundColor: const Color(0xFF5D6C82),
-                                    side: const BorderSide(
-                                      color: Color(0xFFD2DDEC),
-                                    ),
-                                    backgroundColor: const Color(0xFFF7FAFF),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(14),
-                                    ),
-                                  ),
-                                  child: const Text(
-                                    'Close',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
+                              Text(
+                                'New Reminder',
+                                style: TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800,
+                                  color: textDark,
                                 ),
                               ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: FilledButton(
-                                  onPressed: isSubmitting ? null : submit,
-                                  style: FilledButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 13,
-                                    ),
-                                    backgroundColor: const Color(0xFF3F8CFF),
-                                    foregroundColor: Colors.white,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(14),
-                                    ),
-                                  ),
-                                  child: isSubmitting
-                                      ? const SizedBox(
-                                          width: 18,
-                                          height: 18,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            color: Colors.white,
-                                          ),
-                                        )
-                                      : const Text(
-                                          'Create',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
+                              Text(
+                                'Schedule a task for robot or child',
+                                style: TextStyle(
+                                  color: textMuted,
+                                  fontSize: 13,
                                 ),
                               ),
                             ],
                           ),
                         ],
                       ),
-                    ),
+                      const SizedBox(height: 24),
+                      TextField(
+                        controller: title,
+                        decoration: fieldDeco('Task Title *', Iconsax.edit),
+                      ),
+                      const SizedBox(height: 16),
+                      TextField(
+                        controller: message,
+                        minLines: 2,
+                        maxLines: 4,
+                        decoration: fieldDeco(
+                          'Additional Message',
+                          Iconsax.document_text,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      InkWell(
+                        onTap: isSubmitting
+                            ? null
+                            : () async {
+                                final selected = await _openDateTimePickerSheet(
+                                  ctx,
+                                  scheduleAt,
+                                );
+                                if (selected == null || !ctx.mounted) return;
+                                setModal(() => scheduleAt = selected);
+                              },
+                        borderRadius: BorderRadius.circular(16),
+                        child: Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Iconsax.calendar_tick,
+                                color: accentBlue,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 12),
+                              Text(
+                                _dateTimeFormat.format(scheduleAt),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: textDark,
+                                  fontSize: 15,
+                                ),
+                              ),
+                              const Spacer(),
+                              Icon(Icons.chevron_right, color: textMuted),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: DropdownButtonFormField<String?>(
+                              initialValue: childId,
+                              decoration: fieldDeco(
+                                'Child',
+                                Iconsax.profile_2user,
+                              ),
+                              isExpanded: true,
+                              icon: const Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                              ),
+                              items: [
+                                const DropdownMenuItem(
+                                  value: null,
+                                  child: Text('None'),
+                                ),
+                                ...children.map(
+                                  (c) => DropdownMenuItem(
+                                    value: c.id,
+                                    child: Text(c.name),
+                                  ),
+                                ),
+                              ],
+                              onChanged: isSubmitting
+                                  ? null
+                                  : (v) => setModal(() => childId = v),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: DropdownButtonFormField<String?>(
+                              initialValue: robotId,
+                              decoration: fieldDeco('Robot', Iconsax.smart_car),
+                              isExpanded: true,
+                              icon: const Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                              ),
+                              items: [
+                                const DropdownMenuItem(
+                                  value: null,
+                                  child: Text('None'),
+                                ),
+                                ...robots.map(
+                                  (r) => DropdownMenuItem(
+                                    value: r.id,
+                                    child: Text(r.name.isEmpty ? r.id : r.name),
+                                  ),
+                                ),
+                              ],
+                              onChanged: isSubmitting
+                                  ? null
+                                  : (v) => setModal(() => robotId = v),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (error != null) ...[
+                        const SizedBox(height: 16),
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFEF2F2),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Iconsax.warning_2,
+                                color: Color(0xFFEF4444),
+                                size: 20,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  error!,
+                                  style: const TextStyle(
+                                    color: Color(0xFF991B1B),
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 32),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: isSubmitting
+                                  ? null
+                                  : () => Navigator.of(sheetCtx).pop(),
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 16,
+                                ),
+                                side: const BorderSide(
+                                  color: Color(0xFFE2E8F0),
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                              ),
+                              child: Text(
+                                'Cancel',
+                                style: TextStyle(
+                                  color: textMuted,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            flex: 2,
+                            child: FilledButton(
+                              onPressed: isSubmitting ? null : submit,
+                              style: FilledButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 16,
+                                ),
+                                backgroundColor: accentBlue,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                              ),
+                              child: isSubmitting
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Text(
+                                      'Create Reminder',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 15,
+                                      ),
+                                    ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -817,13 +815,36 @@ class _SchedulerTabState extends State<SchedulerTab> {
       },
     );
 
-    await Future<void>.delayed(const Duration(milliseconds: 280));
-    title.dispose();
-    message.dispose();
-
     if (!mounted || created == null) return;
-    _show('Reminder created.');
+    _show('Reminder created successfully.', icon: Iconsax.tick_circle);
     await _loadDay(_selectedDay);
+  }
+
+  DateTime _quickCreateStartTime() {
+    final now = DateTime.now();
+    final today = DateUtils.dateOnly(now);
+    final selected = DateUtils.dateOnly(_selectedDay);
+
+    if (selected.isBefore(today)) {
+      return _roundToNextQuarterHour(now.add(const Duration(minutes: 10)));
+    }
+    if (DateUtils.isSameDay(selected, today)) {
+      return _roundToNextQuarterHour(now.add(const Duration(minutes: 10)));
+    }
+
+    return DateTime(selected.year, selected.month, selected.day, 9);
+  }
+
+  DateTime _roundToNextQuarterHour(DateTime value) {
+    final shifted = value.add(const Duration(minutes: 14));
+    final minute = (shifted.minute ~/ 15) * 15;
+    return DateTime(
+      shifted.year,
+      shifted.month,
+      shifted.day,
+      shifted.hour,
+      minute,
+    );
   }
 
   Future<void> _openDetail(Reminder reminder) async {
@@ -832,27 +853,43 @@ class _SchedulerTabState extends State<SchedulerTab> {
 
     await showModalBottomSheet<void>(
       context: context,
+      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setModal) {
+            // ... (Giữ nguyên logic cancelReminder và executeData) ...
             Future<void> cancelReminder() async {
               if (!detail.canCancel) return;
               final confirmed = await showDialog<bool>(
                 context: ctx,
                 builder: (d) => AlertDialog(
-                  title: const Text('Cancel reminder?'),
-                  content: const Text('Do you want to cancel this reminder?'),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  title: const Text(
+                    'Cancel reminder?',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  content: const Text(
+                    'Do you want to cancel this scheduled reminder?',
+                  ),
                   actions: [
                     TextButton(
                       onPressed: () => Navigator.of(d).pop(false),
-                      child: const Text('No'),
+                      child: const Text(
+                        'Keep it',
+                        style: TextStyle(color: Colors.grey),
+                      ),
                     ),
                     FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFEF4444),
+                      ),
                       onPressed: () => Navigator.of(d).pop(true),
-                      child: const Text('Cancel'),
+                      child: const Text('Cancel Reminder'),
                     ),
                   ],
                 ),
@@ -868,19 +905,22 @@ class _SchedulerTabState extends State<SchedulerTab> {
                   loading = false;
                 });
                 _replaceReminder(cancelled);
-                _show('Reminder cancelled.');
+                _show('Reminder cancelled.', icon: Iconsax.info_circle);
               } on ReminderRequestException catch (e) {
                 if (!ctx.mounted) return;
                 setModal(() => loading = false);
                 _show(
                   e.code == 'REMINDER_ALREADY_DONE'
-                      ? 'Reminder already DONE.'
+                      ? 'Already DONE.'
                       : e.message,
+                  onRetry: e.code == 'REMINDER_ALREADY_DONE'
+                      ? null
+                      : cancelReminder,
                 );
               } catch (_) {
                 if (!ctx.mounted) return;
                 setModal(() => loading = false);
-                _show('Cancel failed.');
+                _show('Cancel failed.', onRetry: cancelReminder);
               }
             }
 
@@ -893,14 +933,21 @@ class _SchedulerTabState extends State<SchedulerTab> {
                 await showDialog<void>(
                   context: ctx,
                   builder: (d) => AlertDialog(
-                    title: const Text('Execute Data'),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    title: const Text(
+                      'Payload Data',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
                     content: Text(
-                      'reminderId: ${data.reminderId}\n'
-                      'title: ${data.title}\n'
-                      'message: ${data.message ?? '-'}\n'
-                      'robotId: ${data.robotId ?? '-'}\n'
-                      'childId: ${data.childId ?? '-'}\n'
-                      'scheduleAt: ${_dateTimeFormat.format(data.scheduleAt)}',
+                      'ID: ${data.reminderId}\n'
+                      'Title: ${data.title}\n'
+                      'Msg: ${data.message ?? '-'}\n'
+                      'Robot: ${data.robotId ?? '-'}\n'
+                      'Child: ${data.childId ?? '-'}\n'
+                      'Time: ${_dateTimeFormat.format(data.scheduleAt)}',
+                      style: const TextStyle(height: 1.5),
                     ),
                     actions: [
                       TextButton(
@@ -917,68 +964,209 @@ class _SchedulerTabState extends State<SchedulerTab> {
                   _show('Reminder is cancelled. Execute data is gone.');
                   return;
                 }
-                _show(e.message);
+                _show(e.message, onRetry: executeData);
               } catch (_) {
                 if (!ctx.mounted) return;
                 setModal(() => loading = false);
-                _show('Cannot fetch execute data.');
+                _show('Cannot fetch execute data.', onRetry: executeData);
               }
             }
 
-            return Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          detail.title,
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE2E8F0),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            detail.title,
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              color: textDark,
+                            ),
                           ),
                         ),
+                        _StatusBadge(status: detail.status),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(16),
                       ),
-                      _StatusBadge(status: detail.status),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Schedule: ${_dateTimeFormat.format(detail.scheduleAt)}',
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Message: ${(detail.message ?? '').isEmpty ? '-' : detail.message!}',
-                  ),
-                  const SizedBox(height: 6),
-                  Text('Robot ID: ${detail.robotId ?? '-'}'),
-                  const SizedBox(height: 6),
-                  Text('Child ID: ${detail.childId ?? '-'}'),
-                  const SizedBox(height: 14),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      OutlinedButton.icon(
-                        onPressed: loading ? null : executeData,
-                        icon: const Icon(Icons.play_circle_outline),
-                        label: const Text('Execute data'),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(Iconsax.clock, size: 18, color: textMuted),
+                              const SizedBox(width: 8),
+                              Text(
+                                _dateTimeFormat.format(detail.scheduleAt),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  color: textDark,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const Divider(height: 24, color: Color(0xFFE2E8F0)),
+                          Row(
+                            children: [
+                              Icon(
+                                Iconsax.document_text,
+                                size: 18,
+                                color: textMuted,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  (detail.message ?? '').isEmpty
+                                      ? 'No additional message'
+                                      : detail.message!,
+                                  style: TextStyle(color: textMuted),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                      if (detail.canCancel)
-                        FilledButton.icon(
-                          onPressed: loading ? null : cancelReminder,
-                          icon: const Icon(Icons.cancel_outlined),
-                          label: const Text('Cancel'),
-                        ),
-                    ],
-                  ),
-                  if (loading) ...[
+                    ),
                     const SizedBox(height: 12),
-                    const Center(child: CircularProgressIndicator()),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                color: const Color(0xFFE2E8F0),
+                              ),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Robot',
+                                  style: TextStyle(
+                                    color: textMuted,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                Text(
+                                  detail.robotId ?? 'None',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    color: textDark,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                color: const Color(0xFFE2E8F0),
+                              ),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Child',
+                                  style: TextStyle(
+                                    color: textMuted,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                Text(
+                                  detail.childId ?? 'None',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    color: textDark,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    if (loading)
+                      const Center(child: CircularProgressIndicator())
+                    else
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: executeData,
+                              icon: const Icon(Iconsax.code),
+                              label: const Text('Payload'),
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 14,
+                                ),
+                                side: const BorderSide(
+                                  color: Color(0xFFE2E8F0),
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (detail.canCancel) ...[
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: FilledButton.icon(
+                                onPressed: cancelReminder,
+                                icon: const Icon(Iconsax.close_circle),
+                                label: const Text('Cancel Task'),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: const Color(0xFFEF4444),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 14,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
                   ],
-                ],
+                ),
               ),
             );
           },
@@ -1001,7 +1189,6 @@ class _SchedulerTabState extends State<SchedulerTab> {
       _show('userId is required (UUID). Please login again.');
       return;
     }
-
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) =>
@@ -1012,7 +1199,7 @@ class _SchedulerTabState extends State<SchedulerTab> {
     await _loadDay(_selectedDay);
   }
 
-  void _show(String message) {
+  void _show(String message, {IconData? icon, VoidCallback? onRetry}) {
     if (!mounted) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -1020,10 +1207,37 @@ class _SchedulerTabState extends State<SchedulerTab> {
         final messenger = ScaffoldMessenger.maybeOf(context);
         if (messenger == null) return;
         messenger.hideCurrentSnackBar();
-        messenger.showSnackBar(SnackBar(content: Text(message)));
-      } catch (_) {
-        return;
-      }
+        messenger.showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, color: Colors.white, size: 20),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  child: Text(
+                    message,
+                    style: const TextStyle(fontWeight: FontWeight.w500),
+                  ),
+                ),
+              ],
+            ),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: textDark,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            action: onRetry == null
+                ? null
+                : SnackBarAction(
+                    label: 'Retry',
+                    textColor: accentBlue,
+                    onPressed: onRetry,
+                  ),
+          ),
+        );
+      } catch (_) {}
     });
   }
 
@@ -1039,224 +1253,236 @@ class _SchedulerTabState extends State<SchedulerTab> {
     return result;
   }
 
-  List<Robot> _uniqueRobots(List<Robot> robots) {
-    return _uniqueById<Robot>(robots, (item) => item.id);
-  }
+  List<Robot> _uniqueRobots(List<Robot> robots) =>
+      _uniqueById<Robot>(robots, (item) => item.id);
+  List<ChildProfile> _uniqueChildren(List<ChildProfile> children) =>
+      _uniqueById<ChildProfile>(children, (item) => item.id);
 
-  List<ChildProfile> _uniqueChildren(List<ChildProfile> children) {
-    return _uniqueById<ChildProfile>(children, (item) => item.id);
-  }
-
+  // --- UI CHÍNH LỘT XÁC ---
   @override
   Widget build(BuildContext context) {
     final dayNumber = DateFormat('d', 'en_US').format(_selectedDay);
-    final dayShort = DateFormat('EEE', 'en_US').format(_selectedDay);
-    final monthYear = DateFormat('MMM yyyy', 'en_US').format(_selectedDay);
+    final dayShort = DateFormat(
+      'EEEE',
+      'en_US',
+    ).format(_selectedDay); // Đổi thành thứ đầy đủ
+    final monthYear = DateFormat('MMMM yyyy', 'en_US').format(_selectedDay);
 
     return Scaffold(
-      backgroundColor: pageBgBottom,
-      body: SafeArea(
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [pageBgTop, pageBgBottom],
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-            ),
+      backgroundColor: const Color(0xFFF8FAFC),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _openCreateSheet(_quickCreateStartTime()),
+        icon: const Icon(Iconsax.add_square),
+        label: const Text('New reminder'),
+        backgroundColor: accentBlue,
+        foregroundColor: Colors.white,
+      ),
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFF3369FF), Color(0xFF1A4BCC)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
           ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 14),
-                Row(
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    const SizedBox(width: 6),
-                    Text(
-                      dayNumber,
-                      style: const TextStyle(
-                        fontSize: 48,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.black87,
-                        height: 1.0,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          dayShort,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            color: Colors.grey,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        Text(
-                          monthYear,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            color: Colors.grey,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF3F5F8),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(
-                            Icons.access_time_rounded,
-                            size: 15,
-                            color: Color(0xFF7C8798),
-                          ),
-                          const SizedBox(width: 6),
                           Text(
-                            _timeFormat.format(_now),
-                            style: const TextStyle(
-                              color: Color(0xFF6B7280),
+                            dayShort,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.88),
                               fontWeight: FontWeight.w700,
-                              fontSize: 13,
+                              fontSize: 14,
+                              letterSpacing: 1.2,
                             ),
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Text(
+                                dayNumber,
+                                style: const TextStyle(
+                                  fontSize: 42,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                  height: 1.0,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  monthYear,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    color: Colors.white.withValues(alpha: 0.85),
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 12),
                     InkWell(
                       onTap: () => _loadDay(DateTime.now()),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(999),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFE8F5E9),
-                          borderRadius: BorderRadius.circular(12),
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(999),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.05),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
                         ),
-                        child: const Text(
-                          'Today',
-                          style: TextStyle(
-                            color: Color(0xFF4CAF50),
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
+                        child: Row(
+                          children: [
+                            Icon(
+                              Iconsax.calendar_1,
+                              size: 16,
+                              color: accentBlue,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Today',
+                              style: TextStyle(
+                                color: textDark,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: _buildCalendar(),
+              ),
+              const SizedBox(height: 24),
+              Expanded(
+                child: Container(
+                  width: double.infinity,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(32),
+                    ),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(32),
+                    ),
+                    child: Column(
+                      children: [
+                        const SizedBox(height: 20),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          child: Row(
+                            children: [
+                              Text(
+                                'Timeline',
+                                style: TextStyle(
+                                  color: textDark,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFE2E8F0),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  _itemsCountStr(),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: textMuted,
+                                  ),
+                                ),
+                              ),
+                              const Spacer(),
+                              IconButton(
+                                onPressed: _openManagement,
+                                icon: const Icon(Iconsax.menu_board5),
+                                color: textMuted,
+                                style: IconButton.styleFrom(
+                                  backgroundColor: Colors.white,
+                                  shadowColor: Colors.black.withValues(
+                                    alpha: 0.05,
+                                  ),
+                                  elevation: 2,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 32),
-                Container(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: cardStroke),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF1B4670).withValues(alpha: 0.04),
-                        blurRadius: 14,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-                  ),
-                  child: _buildCalendar(),
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    const Text(
-                      'Reminder Schedule',
-                      style: TextStyle(
-                        color: Color(0xFF3C4A5C),
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const Spacer(),
-                    FilledButton.tonalIcon(
-                      onPressed: _openManagement,
-                      icon: const Icon(Icons.list_alt_outlined, size: 18),
-                      label: const Text('Manage'),
-                      style: FilledButton.styleFrom(
-                        foregroundColor: accentBlue,
-                        backgroundColor: const Color(0xFFE8F1FF),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Tap empty slots to create, tap cards to view details',
-                  style: TextStyle(
-                    color: Color(0xFF8290A6),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 8),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFF4E5),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.warning_amber_rounded,
-                          color: Color(0xFFB45309),
-                          size: 18,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            _error!,
-                            style: const TextStyle(
-                              color: Color(0xFF92400E),
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                        if (_error != null) ...[
+                          const SizedBox(height: 8),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 24),
+                            child: RetryErrorState(
+                              message: _error!,
+                              onRetry: () => _loadDay(_selectedDay),
+                              retryLabel: 'Retry',
+                              compact: true,
                             ),
                           ),
-                        ),
-                        TextButton(
-                          onPressed: () => _loadDay(_selectedDay),
-                          child: const Text('Retry'),
-                        ),
+                        ],
+                        const SizedBox(height: 16),
+                        Expanded(child: _buildTimeline()),
                       ],
                     ),
                   ),
-                ],
-                const SizedBox(height: 8),
-                Expanded(child: _buildTimeline()),
-              ],
-            ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
+  }
+
+  String _itemsCountStr() {
+    if (_dayReminders.isEmpty) return 'No tasks';
+    return '${_dayReminders.length} tasks';
   }
 
   Widget _buildCalendar() {
@@ -1264,9 +1490,9 @@ class _SchedulerTabState extends State<SchedulerTab> {
       firstDay: DateTime.utc(2020, 1, 1),
       lastDay: DateTime.utc(2030, 12, 31),
       focusedDay: _focusedDay,
-      rowHeight: 78,
+      rowHeight: 85, // Tăng chiều cao để render lịch đẹp hơn
       calendarFormat: CalendarFormat.week,
-      startingDayOfWeek: StartingDayOfWeek.sunday,
+      startingDayOfWeek: StartingDayOfWeek.monday,
       headerVisible: false,
       daysOfWeekVisible: false,
       selectedDayPredicate: (day) => DateUtils.isSameDay(_selectedDay, day),
@@ -1279,6 +1505,7 @@ class _SchedulerTabState extends State<SchedulerTab> {
         todayBuilder: (context, day, focusedDay) => _buildCalendarDay(
           day,
           isSelected: DateUtils.isSameDay(_selectedDay, day),
+          isToday: true,
         ),
         outsideBuilder: (context, day, focusedDay) =>
             _buildCalendarDay(day, isSelected: false, isOutside: true),
@@ -1290,22 +1517,38 @@ class _SchedulerTabState extends State<SchedulerTab> {
     DateTime day, {
     required bool isSelected,
     bool isOutside = false,
+    bool isToday = false,
   }) {
-    final dayOfWeek = DateFormat('E').format(day).substring(0, 1);
+    final dayOfWeek = DateFormat('E').format(day).substring(0, 3);
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      width: double.infinity,
+      margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       decoration: BoxDecoration(
         gradient: isSelected
             ? const LinearGradient(
-                colors: [Color(0xFFFF9B72), Color(0xFFFF7A51)],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
+                colors: [Color(0xFF60A5FA), Color(0xFF3B82F6)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               )
             : null,
-        color: isSelected ? null : Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
+        color: isSelected
+            ? null
+            : (isToday ? Colors.white : Colors.transparent),
+        borderRadius: BorderRadius.circular(20), // Bo góc sâu dạng viên thuốc
+        border: isToday && !isSelected
+            ? Border.all(
+                color: Colors.white.withValues(alpha: 0.45),
+                width: 1.5,
+              )
+            : null,
+        boxShadow: isSelected
+            ? [
+                BoxShadow(
+                  color: accentBlue.withValues(alpha: 0.4),
+                  blurRadius: 12,
+                  offset: const Offset(0, 6),
+                ),
+              ]
+            : [],
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -1313,9 +1556,13 @@ class _SchedulerTabState extends State<SchedulerTab> {
           Text(
             dayOfWeek,
             style: TextStyle(
-              color: isSelected ? Colors.white : const Color(0xFFA0AFC1),
-              fontWeight: FontWeight.w700,
-              fontSize: 13,
+              color: isSelected
+                  ? Colors.white.withValues(alpha: 0.9)
+                  : (isToday
+                        ? textMuted
+                        : Colors.white.withValues(alpha: 0.82)),
+              fontWeight: FontWeight.w600,
+              fontSize: 12,
             ),
           ),
           const SizedBox(height: 8),
@@ -1324,11 +1571,25 @@ class _SchedulerTabState extends State<SchedulerTab> {
             style: TextStyle(
               color: isSelected
                   ? Colors.white
-                  : (isOutside
-                        ? const Color(0xFFC2CCD9)
-                        : const Color(0xFF28384D)),
+                  : (isToday
+                        ? textDark
+                        : (isOutside
+                              ? Colors.white.withValues(alpha: 0.5)
+                              : Colors.white)),
               fontWeight: FontWeight.w800,
-              fontSize: 16,
+              fontSize: 18,
+            ),
+          ),
+          const SizedBox(height: 4),
+          // Dấu chấm nhỏ báo hiệu có task trong ngày (Chỉ fake UI cho đẹp, bạn có thể map data thật vào đây)
+          Container(
+            width: 4,
+            height: 4,
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? Colors.white
+                  : Colors.transparent, // Chỉ hiển thị chấm trắng khi đang chọn
+              shape: BoxShape.circle,
             ),
           ),
         ],
@@ -1342,110 +1603,133 @@ class _SchedulerTabState extends State<SchedulerTab> {
     final slots = _slots();
     return ListView.builder(
       itemCount: slots.length,
-      padding: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.only(bottom: 104, top: 8),
       itemBuilder: (context, index) {
         final start = slots[index];
         final end = start.add(const Duration(hours: 1));
         final reminders = _slotReminders(start);
         final first = reminders.isNotEmpty ? reminders.first : null;
+
         final isLive =
             DateUtils.isSameDay(_selectedDay, DateTime.now()) &&
             !start.isAfter(_now) &&
             end.isAfter(_now);
+        final isPast =
+            end.isBefore(_now) &&
+            DateUtils.isSameDay(_selectedDay, DateTime.now());
+
         final reminderVisual = first != null
             ? _reminderCardVisual(first.status, isLive: isLive)
             : const _ReminderCardVisualData(
-                background: Colors.white,
-                border: Color(0xFFEAECEF),
-                shadow: Color(0x141B4670),
-              );
+                background: Color(0xFFF8FAFC),
+                border: Color(0xFFE2E8F0),
+                shadow: Colors.transparent,
+              ); // Card trống màu xám nhạt
 
         return IntrinsicHeight(
           child: InkWell(
             onTap: () => _onTapSlot(start),
-            borderRadius: BorderRadius.circular(16),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(6, 4, 2, 4),
+              padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  // CỘT TRÁI: GIỜ & TRỤC TIMELINE
                   SizedBox(
-                    width: 68,
+                    width: 50,
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 24), // Căn giờ cho khớp với chấm
                         Text(
                           _timeFormat.format(start),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 15,
-                            color: Color(0xFF344357),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          _timeFormat.format(end),
-                          style: const TextStyle(
-                            color: Color(0xFF9AA6B6),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                          style: TextStyle(
+                            fontWeight: isLive
+                                ? FontWeight.w800
+                                : FontWeight.w700,
+                            fontSize: isLive ? 15 : 14,
+                            color: isLive
+                                ? accentBlue
+                                : (isPast
+                                      ? const Color(0xFFCBD5E1)
+                                      : textMuted),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: VerticalDivider(
-                      color: const Color(0xFFDCE6F2),
-                      thickness: 1.4,
-                      width: 14,
+
+                  // TRỤC GIỮA: NODE TIMELINE
+                  SizedBox(
+                    width: 32,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        // Đường kẻ sọc
+                        Container(width: 2, color: const Color(0xFFE2E8F0)),
+                        // Chấm tròn (Node)
+                        Positioned(
+                          top: 26,
+                          child: Container(
+                            width: isLive ? 14 : 10,
+                            height: isLive ? 14 : 10,
+                            decoration: BoxDecoration(
+                              color: isLive
+                                  ? accentBlue
+                                  : (first != null ? textDark : Colors.white),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: isLive
+                                    ? accentBlue.withValues(alpha: 0.3)
+                                    : const Color(0xFFCBD5E1),
+                                width: isLive ? 4 : 2,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
+
+                  // CỘT PHẢI: THẺ NỘI DUNG (CARD)
                   Expanded(
                     child: Container(
-                      margin: const EdgeInsets.only(bottom: 10),
+                      margin: const EdgeInsets.only(bottom: 16, top: 8),
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: reminderVisual.background,
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                          color: first == null
-                              ? cardStroke
-                              : reminderVisual.border,
-                          width: 1.1,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: reminderVisual.shadow,
-                            blurRadius: 10,
-                            offset: const Offset(0, 5),
-                          ),
-                        ],
+                          color: reminderVisual.border,
+                          width: first == null ? 1 : 1.5,
+                        ), // Empty card có viền mỏng hơn
+                        boxShadow: first == null
+                            ? []
+                            : [
+                                BoxShadow(
+                                  color: reminderVisual.shadow,
+                                  blurRadius: 16,
+                                  offset: const Offset(0, 8),
+                                ),
+                              ],
                       ),
                       child: first == null
                           ? Row(
                               children: [
-                                Container(
-                                  width: 26,
-                                  height: 26,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFEAF1FA),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: const Icon(
-                                    Icons.add_alarm_rounded,
-                                    color: Color(0xFF55789F),
-                                    size: 17,
-                                  ),
+                                Icon(
+                                  Iconsax.add_circle,
+                                  color: const Color(
+                                    0xFF94A3B8,
+                                  ).withValues(alpha: 0.7),
+                                  size: 20,
                                 ),
-                                const SizedBox(width: 10),
-                                const Text(
-                                  'Tap to create reminder',
+                                const SizedBox(width: 12),
+                                Text(
+                                  'Tap to schedule',
                                   style: TextStyle(
-                                    color: Color(0xFF5F7086),
-                                    fontWeight: FontWeight.w700,
+                                    color: const Color(0xFF94A3B8),
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 14,
                                   ),
                                 ),
                               ],
@@ -1454,6 +1738,7 @@ class _SchedulerTabState extends State<SchedulerTab> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Expanded(
                                       child: Text(
@@ -1461,14 +1746,16 @@ class _SchedulerTabState extends State<SchedulerTab> {
                                         style: TextStyle(
                                           color: isLive
                                               ? Colors.white
-                                              : const Color(0xFF243248),
+                                              : textDark,
                                           fontSize: 16,
-                                          fontWeight: FontWeight.w800,
+                                          fontWeight: FontWeight.bold,
+                                          height: 1.3,
                                         ),
-                                        maxLines: 1,
+                                        maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
+                                    const SizedBox(width: 8),
                                     _StatusBadge(
                                       status: first.status,
                                       inverse: isLive,
@@ -1476,44 +1763,69 @@ class _SchedulerTabState extends State<SchedulerTab> {
                                   ],
                                 ),
                                 if ((first.message ?? '').isNotEmpty) ...[
-                                  const SizedBox(height: 6),
+                                  const SizedBox(height: 8),
                                   Text(
                                     first.message!,
-                                    maxLines: 2,
+                                    maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       color: isLive
-                                          ? Colors.white
-                                          : const Color(0xFF5D6B7E),
+                                          ? Colors.white.withValues(alpha: 0.8)
+                                          : textMuted,
                                       fontSize: 13,
-                                      fontWeight: FontWeight.w500,
                                     ),
                                   ),
                                 ],
-                                const SizedBox(height: 8),
-                                Text(
-                                  _timeFormat.format(first.scheduleAt),
-                                  style: TextStyle(
-                                    color: isLive
-                                        ? Colors.white.withValues(alpha: 0.95)
-                                        : const Color(0xFF74849A),
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 12,
-                                  ),
+                                const SizedBox(height: 12),
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Iconsax.clock,
+                                      size: 14,
+                                      color: isLive ? Colors.white : accentBlue,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      '${_timeFormat.format(first.scheduleAt)} - ${_timeFormat.format(end)}',
+                                      style: TextStyle(
+                                        color: isLive
+                                            ? Colors.white
+                                            : accentBlue,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                    if (reminders.length > 1) ...[
+                                      const Spacer(),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: isLive
+                                              ? Colors.white.withValues(
+                                                  alpha: 0.2,
+                                                )
+                                              : const Color(0xFFF1F5F9),
+                                          borderRadius: BorderRadius.circular(
+                                            6,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          '+${reminders.length - 1} more',
+                                          style: TextStyle(
+                                            color: isLive
+                                                ? Colors.white
+                                                : textDark,
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 11,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
                                 ),
-                                if (reminders.length > 1) ...[
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    '+${reminders.length - 1} more reminders',
-                                    style: TextStyle(
-                                      color: isLive
-                                          ? Colors.white
-                                          : const Color(0xFFE9784A),
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ],
                               ],
                             ),
                     ),
@@ -1528,6 +1840,7 @@ class _SchedulerTabState extends State<SchedulerTab> {
   }
 }
 
+// --- THAY ĐỔI MÀU SẮC BADGE & CARD ---
 class _StatusBadge extends StatelessWidget {
   const _StatusBadge({required this.status, this.inverse = false});
 
@@ -1538,22 +1851,18 @@ class _StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final visual = _statusVisual(status, inverse: inverse);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: visual.background,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: inverse
-              ? Colors.white.withValues(alpha: 0.28)
-              : visual.foreground.withValues(alpha: 0.12),
-        ),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
         visual.label,
         style: TextStyle(
           color: visual.foreground,
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
+          fontSize: 10,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.5,
         ),
       ),
     );
@@ -1577,7 +1886,6 @@ class _ReminderCardVisualData {
     required this.border,
     required this.shadow,
   });
-
   final Color background;
   final Color border;
   final Color shadow;
@@ -1589,36 +1897,35 @@ _ReminderCardVisualData _reminderCardVisual(
 }) {
   if (isLive) {
     return const _ReminderCardVisualData(
-      background: Color(0xFF4FB987),
-      border: Color(0xFF42AA7B),
-      shadow: Color(0x244FB987),
+      background: Color(0xFF3B82F6), // Blue 500
+      border: Color(0xFF2563EB), // Blue 600
+      shadow: Color(0x403B82F6),
     );
   }
-
   switch (status) {
     case ReminderStatus.active:
       return const _ReminderCardVisualData(
-        background: Color(0xFFEAF7EF),
-        border: Color(0xFFC7E7D5),
-        shadow: Color(0x1A1F9D57),
+        background: Colors.white,
+        border: Color(0xFFE2E8F0),
+        shadow: Color(0x0A000000),
       );
     case ReminderStatus.done:
       return const _ReminderCardVisualData(
-        background: Color(0xFFEDF4FF),
-        border: Color(0xFFCFE0FF),
-        shadow: Color(0x1A2A64F6),
+        background: Color(0xFFF8FAFC),
+        border: Color(0xFFE2E8F0),
+        shadow: Colors.transparent,
       );
     case ReminderStatus.cancelled:
       return const _ReminderCardVisualData(
-        background: Color(0xFFFAEFEF),
-        border: Color(0xFFEACFCF),
-        shadow: Color(0x1ADB3A34),
+        background: Color(0xFFFEF2F2),
+        border: Color(0xFFFECACA),
+        shadow: Colors.transparent,
       );
     case ReminderStatus.unknown:
       return const _ReminderCardVisualData(
-        background: Color(0xFFF7F8FA),
-        border: Color(0xFFE6E9EE),
-        shadow: Color(0x141B4670),
+        background: Colors.white,
+        border: Color(0xFFF1F5F9),
+        shadow: Color(0x0A000000),
       );
   }
 }
@@ -1634,31 +1941,30 @@ _StatusVisualData _statusVisual(
       foreground: Colors.white,
     );
   }
-
   switch (status) {
     case ReminderStatus.active:
       return const _StatusVisualData(
         label: 'ACTIVE',
-        background: Color(0xFFDFF3E8),
-        foreground: Color(0xFF1F9D57),
+        background: Color(0xFFDCFCE7),
+        foreground: Color(0xFF16A34A),
       );
     case ReminderStatus.done:
       return const _StatusVisualData(
         label: 'DONE',
-        background: Color(0xFFDEEAFE),
-        foreground: Color(0xFF2A64F6),
+        background: Color(0xFFE2E8F0),
+        foreground: Color(0xFF475569),
       );
     case ReminderStatus.cancelled:
       return const _StatusVisualData(
         label: 'CANCELLED',
-        background: Color(0xFFF8E2E2),
-        foreground: Color(0xFFDB3A34),
+        background: Color(0xFFFEE2E2),
+        foreground: Color(0xFFDC2626),
       );
     case ReminderStatus.unknown:
       return const _StatusVisualData(
         label: 'UNKNOWN',
-        background: Color(0xFFEDEDED),
-        foreground: Color(0xFF727272),
+        background: Color(0xFFF1F5F9),
+        foreground: Color(0xFF64748B),
       );
   }
 }

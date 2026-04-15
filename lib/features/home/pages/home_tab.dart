@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:provider/provider.dart';
 
 import '../../auth/providers/auth_provider.dart';
@@ -8,6 +9,7 @@ import '../models/child_profile.dart';
 import '../models/robot.dart';
 import '../providers/children_provider.dart';
 import '../providers/robots_provider.dart';
+import '../../../shared/widgets/retry_error_state.dart';
 
 class HomeTab extends StatefulWidget {
   const HomeTab({super.key});
@@ -140,23 +142,11 @@ class _HomeTabState extends State<HomeTab> {
         }
         if (provider.error != null && provider.children.isEmpty) {
           return _buildChildrenCard(
-            child: Column(
-              children: [
-                Text(
-                  provider.error!,
-                  style: const TextStyle(color: Colors.white),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 10),
-                OutlinedButton(
-                  onPressed: provider.loadChildren,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: const BorderSide(color: Colors.white),
-                  ),
-                  child: const Text('Retry'),
-                ),
-              ],
+            child: RetryErrorState(
+              message: provider.error!,
+              onRetry: provider.loadChildren,
+              title: 'Cannot load children',
+              retryLabel: 'Retry',
             ),
           );
         }
@@ -427,10 +417,10 @@ class _HomeTabState extends State<HomeTab> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        _buildCategoryItem(Icons.ac_unit, 'Weather'),
+        _buildCategoryItem(Iconsax.book_saved, 'History'),
         _buildCategoryItem(Icons.person_add_alt_1, 'Child'),
-        _buildCategoryItem(Icons.link, 'Medicine'),
-        _buildCategoryItem(Icons.local_hospital_outlined, 'Hospital'),
+        _buildCategoryItem(Icons.link, 'Link'),
+        _buildCategoryItem(Iconsax.story5, 'Story'),
       ],
     );
   }
@@ -463,18 +453,11 @@ class _HomeTabState extends State<HomeTab> {
           return const Center(child: CircularProgressIndicator());
         }
         if (provider.error != null && provider.robots.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(provider.error!, textAlign: TextAlign.center),
-                const SizedBox(height: 10),
-                ElevatedButton(
-                  onPressed: provider.loadRobots,
-                  child: const Text('Retry'),
-                ),
-              ],
-            ),
+          return RetryErrorState(
+            message: provider.error!,
+            onRetry: provider.loadRobots,
+            title: 'Cannot load robots',
+            retryLabel: 'Retry',
           );
         }
         if (provider.robots.isEmpty) {
