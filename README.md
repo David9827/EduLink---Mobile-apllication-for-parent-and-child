@@ -1,4 +1,3 @@
-# edtech_app
 
 Giao diện đăng nhập / đăng ký
 
@@ -17,15 +16,52 @@ Giao diện đăng nhập / đăng ký
 
 Giao diện Home/
 
-<img width="235" height="500" alt="Screenshot_20260420_160849" src="https://github.com/user-attachments/assets/66650ab5-7cc9-4989-bed4-3246bfeba760" />
+<table align="left">
+  <tr>
+    <td align="center">
+      <img width="235" height="500" alt="Screenshot_20260420_160849" src="https://github.com/user-attachments/assets/66650ab5-7cc9-4989-bed4-3246bfeba760" />
+    </td>
+    <td align="center">
+      <img width="235" height="500" alt="Screenshot_20260423_223751" src="https://github.com/user-attachments/assets/1a061404-8d96-407b-bb19-81b0c660af0c" />
+    </td>
+  </tr>
+</table>
+<br clear="all" />
+
 
 Giao diện Chats - lịch sử hội thoại 
 
-<img width="235" height="500" alt="Screenshot_20260420_160859" src="https://github.com/user-attachments/assets/a4babf23-5bc3-4601-9725-f7a127ff2a39" />
+<table align="left">
+  <tr>
+    <td align="center">
+      <img width="235" height="500" alt="Screenshot_20260423_223808" src="https://github.com/user-attachments/assets/63f7eb5c-796f-4d95-8571-1c9f5b534f1d" />
+    </td>
+    <td align="center">
+      <img width="235" height="500" alt="Screenshot_20260420_160859" src="https://github.com/user-attachments/assets/a4babf23-5bc3-4601-9725-f7a127ff2a39" />
+    </td>
+  </tr>
+</table>
+<br clear="all" />
 
 Giao diện Schedule - tạo lời nhắc
+<table align="left">
+  <tr>
+    <td align="center">
+      <img width="235" height="500" alt="Screenshot_20260420_160909" src="https://github.com/user-attachments/assets/acabfa65-8925-4d2f-b18a-529eb77e0647" />
+    </td>
+    <td align="center">
+      <img width="235" height="500" alt="Screenshot_20260423_223821" src="https://github.com/user-attachments/assets/ae8ec608-642b-4282-9112-04f240ae2365" />
+    </td>
+    <td align="center">
+      <img width="235" height="500" alt="Screenshot_20260423_223916" src="https://github.com/user-attachments/assets/c18b51b1-36a9-400f-99cc-216ee97b8541" />
+    </td>
+    <td align="center">
+      <img width="235" height="500" alt="Screenshot_20260423_223927" src="https://github.com/user-attachments/assets/de29ecb3-fcde-4b06-8c4b-cbbe2c9a31f2" />
+    </td>
+  </tr>
+</table>
+<br clear="all" />
 
-<img width="235" height="500" alt="Screenshot_20260420_160909" src="https://github.com/user-attachments/assets/acabfa65-8925-4d2f-b18a-529eb77e0647" />
 
 Giao diện ReadingApp - nghe truyện + thêm truyện + ra lệnh cho robot đọc + playback
 
@@ -37,7 +73,32 @@ Giao diện ReadingApp - nghe truyện + thêm truyện + ra lệnh cho robot đ
     <td align="center">
       <img width="235" height="500" alt="Screenshot_20260420_160917" src="https://github.com/user-attachments/assets/6bf14725-fbd2-49e7-be87-013dc3c2c323" />
     </td>
+    <td align="center">
+      <img width="235" height="500" alt="Screenshot_20260423_223940" src="https://github.com/user-attachments/assets/f7a33f96-b372-409d-a54b-f4be6c86a194" />
+    </td>
+    <td align="center">
+      <img width="235" height="500" alt="Screenshot_20260423_223945" src="https://github.com/user-attachments/assets/78f0f487-8e84-4d4a-af59-ba96026ce3be" />
+    </td>
+    <td align="center">
+      <img width="235" height="500" alt="Screenshot_20260423_223956" src="https://github.com/user-attachments/assets/e77c3b12-e71d-4c1f-be38-80b300568bf7" />
+    </td>
   </tr>
 </table>
-
 <br clear="all" />
+
+Giao diện Profile + cập nhật profile
+
+<table align="left">
+  <tr>
+    <td align="center">
+      <img width="235" height="500" alt="Screenshot_20260420_160805" src="https://github.com/user-attachments/assets/db1cc1da-0900-4336-ac36-f953a816f520" />
+    </td>
+    <td align="center">
+      <img width="235" height="500" alt="Screenshot_20260423_224019" src="https://github.com/user-attachments/assets/474f7987-0ce0-43ef-9fd0-dc7ed63ce6ba" />
+    </td>
+  </tr>
+</table>
+<br clear="all" />
+
+
+
