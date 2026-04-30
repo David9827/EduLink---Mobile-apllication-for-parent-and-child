@@ -4,12 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/services/api_client.dart';
+import '../../../shared/widgets/retry_error_state.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../models/child_profile.dart';
 import '../models/robot.dart';
 import '../providers/children_provider.dart';
 import '../providers/robots_provider.dart';
-import '../../../shared/widgets/retry_error_state.dart';
 
 class HomeTab extends StatefulWidget {
   const HomeTab({super.key});
@@ -395,6 +396,515 @@ class _HomeTabState extends State<HomeTab> {
     );
   }
 
+  Future<void> _openCreateChildSheet() async {
+    final formKey = GlobalKey<FormState>();
+    final nameController = TextEditingController();
+    final avatarController = TextEditingController();
+    DateTime? birthDate;
+    bool isSubmitting = false;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (modalContext, setModalState) {
+            Future<void> onPickBirthDate() async {
+              final now = DateTime.now();
+              final picked = await showDatePicker(
+                context: sheetContext,
+                initialDate: birthDate ?? DateTime(now.year - 5, now.month, now.day),
+                firstDate: DateTime(2000),
+                lastDate: now,
+                builder: (pickerContext, child) {
+                  return Theme(
+                    data: Theme.of(pickerContext).copyWith(
+                      colorScheme: ColorScheme.fromSeed(seedColor: primaryBlue),
+                    ),
+                    child: child ?? const SizedBox.shrink(),
+                  );
+                },
+              );
+              if (picked == null || !sheetContext.mounted) return;
+              setModalState(() => birthDate = picked);
+            }
+
+            Future<void> onSubmit() async {
+              if (isSubmitting) return;
+              final form = formKey.currentState;
+              if (form == null || !form.validate()) return;
+              if (birthDate == null) {
+                ScaffoldMessenger.of(this.context).showSnackBar(
+                  const SnackBar(content: Text('Please select birth date')),
+                );
+                return;
+              }
+
+              setModalState(() => isSubmitting = true);
+
+              final y = birthDate!.year.toString().padLeft(4, '0');
+              final m = birthDate!.month.toString().padLeft(2, '0');
+              final d = birthDate!.day.toString().padLeft(2, '0');
+              final birthDateYmd = '$y-$m-$d';
+
+              try {
+                await this.context.read<ChildrenProvider>().createChild(
+                  name: nameController.text.trim(),
+                  birthDate: birthDateYmd,
+                  avatarUrl: avatarController.text.trim(),
+                );
+                if (!mounted || !sheetContext.mounted) return;
+                Navigator.of(sheetContext).pop();
+                ScaffoldMessenger.of(this.context).showSnackBar(
+                  const SnackBar(content: Text('Child added successfully')),
+                );
+              } on ApiException catch (error) {
+                if (!mounted) return;
+                ScaffoldMessenger.of(this.context).showSnackBar(
+                  SnackBar(content: Text(error.userFacingMessage)),
+                );
+              } catch (error) {
+                if (!mounted) return;
+                ScaffoldMessenger.of(this.context).showSnackBar(
+                  SnackBar(content: Text('Cannot add child: $error')),
+                );
+              } finally {
+                if (sheetContext.mounted) {
+                  setModalState(() => isSubmitting = false);
+                }
+              }
+            }
+
+            final insets = MediaQuery.of(modalContext).viewInsets.bottom;
+            final birthDateText = birthDate == null
+                ? 'Select birth date'
+                : '${birthDate!.day.toString().padLeft(2, '0')}/${birthDate!.month.toString().padLeft(2, '0')}/${birthDate!.year}';
+
+            return SafeArea(
+              top: false,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(16, 0, 16, insets + 16),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(28),
+                  ),
+                  child: SingleChildScrollView(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+                      child: Form(
+                        key: formKey,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Center(
+                              child: Container(
+                                width: 44,
+                                height: 4,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFD1D5DB),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [Color(0xFF4894FE), Color(0xFF1D4ED8)],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                              child: const Row(
+                                children: [
+                                  CircleAvatar(
+                                    radius: 18,
+                                    backgroundColor: Colors.white24,
+                                    child: Icon(Icons.person_add_alt_1, color: Colors.white),
+                                  ),
+                                  SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      'Add Child',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+                            _buildSheetInput(
+                              controller: nameController,
+                              label: 'Child name',
+                              hint: 'Example: Be Na',
+                              icon: Icons.badge_outlined,
+                              validator: (value) {
+                                if (value == null || value.trim().isEmpty) {
+                                  return 'Name is required';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 12),
+                            _buildSheetInput(
+                              controller: avatarController,
+                              label: 'Avatar URL',
+                              hint: 'https://example.com/child.png',
+                              icon: Icons.image_outlined,
+                              keyboardType: TextInputType.url,
+                              validator: (value) {
+                                if (value == null || value.trim().isEmpty) {
+                                  return 'Avatar URL is required';
+                                }
+                                final uri = Uri.tryParse(value.trim());
+                                if (uri == null || (!uri.hasScheme || !uri.hasAuthority)) {
+                                  return 'Avatar URL is invalid';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Birth date',
+                              style: TextStyle(
+                                color: textGrey,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            InkWell(
+                              onTap: onPickBirthDate,
+                              borderRadius: BorderRadius.circular(16),
+                              child: Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                                decoration: BoxDecoration(
+                                  color: bgLightGrey,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(color: const Color(0xFFE5E7EB)),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.cake_outlined, size: 20, color: Color(0xFF64748B)),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        birthDateText,
+                                        style: TextStyle(
+                                          color: birthDate == null ? const Color(0xFF94A3B8) : textBlack,
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                    const Icon(Icons.calendar_month, size: 18, color: Color(0xFF64748B)),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton(
+                                onPressed: isSubmitting ? null : onSubmit,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: primaryBlue,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(vertical: 15),
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                ),
+                                child: isSubmitting
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          color: Colors.white,
+                                          strokeWidth: 2.2,
+                                        ),
+                                      )
+                                    : const Text(
+                                        'Create Child',
+                                        style: TextStyle(fontWeight: FontWeight.w700),
+                                      ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _openCreateRobotSheet() async {
+    final formKey = GlobalKey<FormState>();
+    final nameController = TextEditingController();
+    final deviceKeyController = TextEditingController();
+    final imageController = TextEditingController();
+    final volumeController = TextEditingController(text: '60');
+    bool isSubmitting = false;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (modalContext, setModalState) {
+            Future<void> onSubmit() async {
+              if (isSubmitting) return;
+              final form = formKey.currentState;
+              if (form == null || !form.validate()) return;
+
+              setModalState(() => isSubmitting = true);
+
+              try {
+                await this.context.read<RobotsProvider>().createRobot(
+                  name: nameController.text.trim(),
+                  deviceKey: deviceKeyController.text.trim(),
+                  imgUrl: imageController.text.trim(),
+                  volume: int.parse(volumeController.text.trim()),
+                );
+                if (!mounted || !sheetContext.mounted) return;
+                Navigator.of(sheetContext).pop();
+                ScaffoldMessenger.of(this.context).showSnackBar(
+                  const SnackBar(content: Text('Robot added successfully')),
+                );
+              } on ApiException catch (error) {
+                if (!mounted) return;
+                ScaffoldMessenger.of(this.context).showSnackBar(
+                  SnackBar(content: Text(error.userFacingMessage)),
+                );
+              } catch (error) {
+                if (!mounted) return;
+                ScaffoldMessenger.of(this.context).showSnackBar(
+                  SnackBar(content: Text('Cannot add robot: $error')),
+                );
+              } finally {
+                if (sheetContext.mounted) {
+                  setModalState(() => isSubmitting = false);
+                }
+              }
+            }
+
+            final insets = MediaQuery.of(modalContext).viewInsets.bottom;
+
+            return SafeArea(
+              top: false,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(16, 0, 16, insets + 16),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(28),
+                  ),
+                  child: SingleChildScrollView(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+                      child: Form(
+                        key: formKey,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Center(
+                              child: Container(
+                                width: 44,
+                                height: 4,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFD1D5DB),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [Color(0xFF2CB67D), Color(0xFF15803D)],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                              child: const Row(
+                                children: [
+                                  CircleAvatar(
+                                    radius: 18,
+                                    backgroundColor: Colors.white24,
+                                    child: Icon(Iconsax.story5, color: Colors.white),
+                                  ),
+                                  SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      'Add Robot',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+                            _buildSheetInput(
+                              controller: nameController,
+                              label: 'Robot name',
+                              hint: 'Example: Robot A',
+                              icon: Icons.smart_toy_outlined,
+                              validator: (value) {
+                                if (value == null || value.trim().isEmpty) {
+                                  return 'Robot name is required';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 12),
+                            _buildSheetInput(
+                              controller: deviceKeyController,
+                              label: 'Device key',
+                              hint: 'Example: esp32-001',
+                              icon: Icons.key_outlined,
+                              validator: (value) {
+                                if (value == null || value.trim().isEmpty) {
+                                  return 'Device key is required';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 12),
+                            _buildSheetInput(
+                              controller: imageController,
+                              label: 'Image URL',
+                              hint: 'https://example.com/robot.png',
+                              icon: Icons.image_outlined,
+                              keyboardType: TextInputType.url,
+                              validator: (value) {
+                                if (value == null || value.trim().isEmpty) {
+                                  return 'Image URL is required';
+                                }
+                                final uri = Uri.tryParse(value.trim());
+                                if (uri == null || (!uri.hasScheme || !uri.hasAuthority)) {
+                                  return 'Image URL is invalid';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 12),
+                            _buildSheetInput(
+                              controller: volumeController,
+                              label: 'Volume (0-100)',
+                              hint: '60',
+                              icon: Icons.volume_up_outlined,
+                              keyboardType: TextInputType.number,
+                              validator: (value) {
+                                if (value == null || value.trim().isEmpty) {
+                                  return 'Volume is required';
+                                }
+                                final volume = int.tryParse(value.trim());
+                                if (volume == null) return 'Volume must be a number';
+                                if (volume < 0 || volume > 100) return 'Volume must be from 0 to 100';
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 20),
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton(
+                                onPressed: isSubmitting ? null : onSubmit,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF15803D),
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(vertical: 15),
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                ),
+                                child: isSubmitting
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          color: Colors.white,
+                                          strokeWidth: 2.2,
+                                        ),
+                                      )
+                                    : const Text(
+                                        'Create Robot',
+                                        style: TextStyle(fontWeight: FontWeight.w700),
+                                      ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildSheetInput({
+    required TextEditingController controller,
+    required String label,
+    required String hint,
+    required IconData icon,
+    required String? Function(String?) validator,
+    TextInputType keyboardType = TextInputType.text,
+  }) {
+    return TextFormField(
+      controller: controller,
+      keyboardType: keyboardType,
+      validator: validator,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        prefixIcon: Icon(icon, color: const Color(0xFF64748B), size: 20),
+        filled: true,
+        fillColor: bgLightGrey,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: primaryBlue, width: 1.3),
+        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      ),
+    );
+  }
+
   Widget _buildSearchBar() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -418,32 +928,53 @@ class _HomeTabState extends State<HomeTab> {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         _buildCategoryItem(Iconsax.book_saved, 'History'),
-        _buildCategoryItem(Icons.person_add_alt_1, 'Child'),
+        _buildCategoryItem(
+          Icons.person_add_alt_1,
+          'Child',
+          onTap: _openCreateChildSheet,
+        ),
         _buildCategoryItem(Icons.link, 'Link'),
-        _buildCategoryItem(Iconsax.story5, 'Story'),
+        _buildCategoryItem(
+          Iconsax.story5,
+          'Robot',
+          onTap: _openCreateRobotSheet,
+        ),
       ],
     );
   }
 
-  Widget _buildCategoryItem(IconData icon, String label) {
-    return Column(
-      children: [
-        Container(
-          width: 70,
-          height: 70,
-          decoration: BoxDecoration(
-            color: bgLightGrey,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icon, color: primaryBlue, size: 28),
+  Widget _buildCategoryItem(IconData icon, String label, {VoidCallback? onTap}) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(40),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+        child: Column(
+          children: [
+            Container(
+              width: 70,
+              height: 70,
+              decoration: BoxDecoration(
+                color: bgLightGrey,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: primaryBlue, size: 28),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              label,
+              style: TextStyle(color: textGrey, fontSize: 14, fontWeight: FontWeight.w500),
+            ),
+          ],
         ),
-        const SizedBox(height: 10),
-        Text(
-          label,
-          style: TextStyle(color: textGrey, fontSize: 14, fontWeight: FontWeight.w500),
-        ),
-      ],
+      ),
     );
+  }
+
+  String _shortRobotId(String id) {
+    if (id.isEmpty) return 'No ID';
+    final maxLength = id.length < 6 ? id.length : 6;
+    return 'ID: ${id.substring(0, maxLength)}';
   }
 
   Widget _buildRobotsSection() {
@@ -567,7 +1098,7 @@ class _HomeTabState extends State<HomeTab> {
                 const Icon(Icons.info_outline, color: Color(0xFF4894FE), size: 18),
                 const SizedBox(width: 8),
                 Text(
-                  robot.id.isNotEmpty ? 'ID: ${robot.id.substring(0, 6)}' : 'No ID',
+                  _shortRobotId(robot.id),
                   style: const TextStyle(color: Color(0xFF4894FE), fontSize: 13),
                 ),
               ],
