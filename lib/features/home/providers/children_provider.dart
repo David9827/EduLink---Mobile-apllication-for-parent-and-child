@@ -32,6 +32,19 @@ class ChildrenProvider extends ChangeNotifier {
     _setLoading(false);
   }
 
+  Future<void> createChild({
+    required String name,
+    required String birthDate,
+    required String avatarUrl,
+  }) async {
+    await _service.createChild(
+      name: name,
+      birthDate: birthDate,
+      avatarUrl: avatarUrl,
+    );
+    await loadChildren();
+  }
+
   void _setLoading(bool value) {
     _isLoading = value;
     notifyListeners();

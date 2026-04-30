@@ -18,4 +18,16 @@ class ChildrenService {
     }
     return const [];
   }
+
+  Future<void> createChild({
+    required String name,
+    required String birthDate,
+    required String avatarUrl,
+  }) async {
+    await _client.postJson('/users/me/children', {
+      'name': name,
+      'birthDate': birthDate,
+      'avatarUrl': avatarUrl,
+    }, withAuth: true);
+  }
 }

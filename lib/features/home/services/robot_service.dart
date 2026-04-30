@@ -24,4 +24,18 @@ class RobotService {
     }
     return const [];
   }
+
+  Future<void> createRobot({
+    required String name,
+    required String deviceKey,
+    required String imgUrl,
+    required int volume,
+  }) async {
+    await _client.postJson('/users/me/robots', {
+      'name': name,
+      'deviceKey': deviceKey,
+      'imgUrl': imgUrl,
+      'volume': volume,
+    }, withAuth: true);
+  }
 }

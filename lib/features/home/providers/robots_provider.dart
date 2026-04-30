@@ -43,6 +43,21 @@ class RobotsProvider extends ChangeNotifier {
     _setLoading(false);
   }
 
+  Future<void> createRobot({
+    required String name,
+    required String deviceKey,
+    required String imgUrl,
+    required int volume,
+  }) async {
+    await _service.createRobot(
+      name: name,
+      deviceKey: deviceKey,
+      imgUrl: imgUrl,
+      volume: volume,
+    );
+    await loadRobots();
+  }
+
   void selectRobot(Robot robot) {
     if (robot.id.isEmpty || robot.id == _selectedRobotId) return;
     _selectedRobotId = robot.id;
