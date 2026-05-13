@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/services/api_client.dart';
@@ -64,10 +66,15 @@ class AuthProvider extends ChangeNotifier {
   Future<void> signOut() async {
     _setLoading(true);
     _error = null;
+    _currentUser = null;
+    _isAuthenticated = false;
+    notifyListeners();
     try {
-      await _service.signOut();
+      await _service.signOut().timeout(const Duration(seconds: 8));
     } on ApiException catch (error) {
       _error = error.userFacingMessage;
+    } on TimeoutException {
+      _error = 'Logout timeout';
     } catch (error) {
       _error = 'Unexpected error: $error';
     } finally {
@@ -75,6 +82,13 @@ class AuthProvider extends ChangeNotifier {
       _isAuthenticated = false;
       _setLoading(false);
     }
+  }
+
+  void forceLocalSignOut() {
+    _currentUser = null;
+    _isAuthenticated = false;
+    _isLoading = false;
+    notifyListeners();
   }
 
   Future<bool> signUp({

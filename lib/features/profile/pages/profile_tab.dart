@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax/iconsax.dart';
@@ -194,9 +196,19 @@ class _ProfilesTabState extends State<ProfilesTab> {
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: TextButton.icon(
                 onPressed: () async {
-                  try { await context.read<AuthProvider>().signOut(); } catch (_) {}
+                  final auth = context.read<AuthProvider>();
+                  try {
+                    await auth.signOut().timeout(const Duration(seconds: 10));
+                  } on TimeoutException {
+                    auth.forceLocalSignOut();
+                  } catch (_) {
+                    auth.forceLocalSignOut();
+                  }
                   if (!context.mounted) return;
-                  Navigator.of(context).pushNamedAndRemoveUntil(LoginPage.routeName, (route) => false);
+                  Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+                    MaterialPageRoute(builder: (_) => const LoginPage()),
+                    (route) => false,
+                  );
                 },
                 style: TextButton.styleFrom(
                   foregroundColor: const Color(0xFFEF4444), // Đỏ nhạt
