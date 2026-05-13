@@ -11,11 +11,28 @@ class AuthProvider extends ChangeNotifier {
 
   User? _currentUser;
   bool _isLoading = false;
+  bool _isInitialized = false;
+  bool _isAuthenticated = false;
   String? _error;
 
   User? get currentUser => _currentUser;
   bool get isLoading => _isLoading;
+  bool get isInitialized => _isInitialized;
+  bool get isAuthenticated => _isAuthenticated;
   String? get error => _error;
+
+  Future<void> restoreSession() async {
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      _isAuthenticated = await _service.hasStoredSession();
+    } finally {
+      _isInitialized = true;
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
 
   Future<bool> signIn(String email, String password) async {
     _setLoading(true);
@@ -30,6 +47,7 @@ class AuthProvider extends ChangeNotifier {
       }
 
       _currentUser = user;
+      _isAuthenticated = true;
       _setLoading(false);
       return true;
     } on ApiException catch (error) {
@@ -54,6 +72,7 @@ class AuthProvider extends ChangeNotifier {
       _error = 'Unexpected error: $error';
     } finally {
       _currentUser = null;
+      _isAuthenticated = false;
       _setLoading(false);
     }
   }

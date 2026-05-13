@@ -11,6 +11,11 @@ class AuthService {
   final ApiClient _client;
   final StorageService _storage;
 
+  Future<bool> hasStoredSession() async {
+    final accessToken = await _storage.readString(AppConstants.accessTokenKey);
+    return accessToken != null && accessToken.isNotEmpty;
+  }
+
   Future<User?> signIn(String email, String password) async {
     final response = await _client.postJson('/auth/login', <String, dynamic>{
       'email': email,

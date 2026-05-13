@@ -1,8 +1,10 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'core/constants/app_constants.dart';
+import 'features/auth/providers/auth_provider.dart';
 import 'features/auth/pages/login_page.dart';
 import 'features/books/pages/BooksTab.dart';
 import 'features/chats/pages/chats_page.dart';
@@ -21,7 +23,7 @@ class App extends StatelessWidget {
       title: AppConstants.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      initialRoute: LoginPage.routeName,
+      home: const AuthGate(),
       routes: {
         LoginPage.routeName: (_) => const LoginPage(),
         MainLayout.routeName: (_) => const MainLayout(),
@@ -32,5 +34,26 @@ class App extends StatelessWidget {
         EditProfilePage.routeName: (_) => const EditProfilePage(),
       },
     );
+  }
+}
+
+class AuthGate extends StatelessWidget {
+  const AuthGate({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+
+    if (!auth.isInitialized) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (auth.isAuthenticated) {
+      return const MainLayout();
+    }
+
+    return const LoginPage();
   }
 }

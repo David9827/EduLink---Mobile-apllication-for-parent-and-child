@@ -16,14 +16,16 @@ import 'features/home/providers/children_provider.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppConfig.load();
+  final authProvider = AuthProvider();
+  await authProvider.restoreSession();
+
   runApp(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider<AuthProvider>.value(value: authProvider),
         ChangeNotifierProvider(create: (_) => BooksProvider()),
         ChangeNotifierProvider(create: (_) => StoryPlayerProvider()),
         ChangeNotifierProvider(create: (_) => ChatsProvider()),
-        ChangeNotifierProvider(create: (_) => BooksProvider()),
         ChangeNotifierProvider(create: (_) => ProfilesProvider()),
         ChangeNotifierProvider(create: (_) => RobotsProvider()),
         ChangeNotifierProvider(create: (_) => ChildrenProvider()),

@@ -191,7 +191,7 @@ class _LoginPageState extends State<LoginPage> {
                       TextFormField(
                         controller: _emailController,
                         decoration: InputDecoration(
-                          hintText: 'you@example.com',
+                          hintText: 'Your email or phone number',
                           hintStyle: const TextStyle(color: Colors.black87),
                           contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
                           enabledBorder: OutlineInputBorder(
