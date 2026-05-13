@@ -21,6 +21,7 @@ class ChatsProvider extends ChangeNotifier {
   bool _hasMoreMessages = true;
   String? _nextCursor;
   String? _activeRobotId;
+  String? _activeSessionId;
   String? _error;
   StreamSubscription<dynamic>? _subscription;
 
@@ -29,6 +30,7 @@ class ChatsProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   bool get isLoadingMoreMessages => _isLoadingMoreMessages;
   bool get hasMoreMessages => _hasMoreMessages;
+  String? get activeSessionId => _activeSessionId;
   String? get error => _error;
 
   Future<void> loadChats() async {
@@ -63,6 +65,7 @@ class ChatsProvider extends ChangeNotifier {
 
     if (reset) {
       _activeRobotId = robotId;
+      _activeSessionId = null;
       _nextCursor = null;
       _hasMoreMessages = true;
       _messages = const [];
@@ -78,6 +81,7 @@ class ChatsProvider extends ChangeNotifier {
         limit: size,
       );
       _messages = _normalizeMessages(fetchedPage.items);
+      _activeSessionId = _pickSessionId(_messages) ?? _activeSessionId;
       _nextCursor = _normalizeCursor(fetchedPage.nextCursor);
       _hasMoreMessages = fetchedPage.hasMore && _nextCursor != null;
     } on ApiException catch (error) {
@@ -115,6 +119,7 @@ class ChatsProvider extends ChangeNotifier {
       final fetched = fetchedPage.items;
 
       _messages = _normalizeMessages(<ChatMessage>[..._messages, ...fetched]);
+      _activeSessionId = _pickSessionId(_messages) ?? _activeSessionId;
       final addedCount = _messages.length - beforeCount;
       final newCursor = _normalizeCursor(fetchedPage.nextCursor);
       final hasMoreByServer = fetchedPage.hasMore && newCursor != null;
@@ -133,6 +138,52 @@ class ChatsProvider extends ChangeNotifier {
 
     _isLoadingMoreMessages = false;
     notifyListeners();
+  }
+
+  Future<bool> sendChatMessage({
+    required String message,
+    String emotion = 'NEUTRAL',
+    String? sessionId,
+  }) async {
+    final resolvedMessage = message.trim();
+    if (resolvedMessage.isEmpty) {
+      return false;
+    }
+
+    final resolvedSessionId = _normalizeSessionId(sessionId) ??
+        _normalizeSessionId(_activeSessionId) ??
+        _pickSessionId(_messages);
+    if (resolvedSessionId == null) {
+      _error = 'Missing sessionId. Please reload chat and try again.';
+      notifyListeners();
+      return false;
+    }
+
+    _error = null;
+    notifyListeners();
+    try {
+      final result = await _service.sendSessionChat(
+        sessionId: resolvedSessionId,
+        message: resolvedMessage,
+        emotion: emotion,
+      );
+      _activeSessionId = _normalizeSessionId(result.sessionId) ?? resolvedSessionId;
+      _messages = _normalizeMessages(<ChatMessage>[
+        ..._messages,
+        result.userMessage,
+        result.assistantMessage,
+      ]);
+      notifyListeners();
+      return true;
+    } on ApiException catch (error) {
+      _error = error.userFacingMessage;
+      notifyListeners();
+      return false;
+    } catch (error) {
+      _error = 'Unexpected error: $error';
+      notifyListeners();
+      return false;
+    }
   }
 
   void startSocket() {
@@ -198,6 +249,24 @@ class ChatsProvider extends ChangeNotifier {
     }
     final trimmed = cursor.trim();
     return trimmed.isEmpty ? null : trimmed;
+  }
+
+  String? _normalizeSessionId(String? sessionId) {
+    if (sessionId == null) {
+      return null;
+    }
+    final trimmed = sessionId.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
+  String? _pickSessionId(List<ChatMessage> messages) {
+    for (final message in messages) {
+      final sessionId = _normalizeSessionId(message.sessionId);
+      if (sessionId != null) {
+        return sessionId;
+      }
+    }
+    return null;
   }
 
   bool _isInvalidCursor(ApiException error) {

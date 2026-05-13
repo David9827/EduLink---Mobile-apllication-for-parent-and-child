@@ -70,6 +70,55 @@ class ChatsService {
     );
   }
 
+  Future<SessionChatResult> sendSessionChat({
+    required String sessionId,
+    required String message,
+    String? emotion,
+  }) async {
+    final resolvedSessionId = sessionId.trim();
+    if (resolvedSessionId.isEmpty) {
+      throw ArgumentError('sessionId is required');
+    }
+    final resolvedMessage = message.trim();
+    if (resolvedMessage.isEmpty) {
+      throw ArgumentError('message is required');
+    }
+
+    final payload = <String, dynamic>{
+      'message': resolvedMessage,
+    };
+    final resolvedEmotion = emotion?.trim();
+    if (resolvedEmotion != null && resolvedEmotion.isNotEmpty) {
+      payload['emotion'] = resolvedEmotion;
+    }
+
+    final encodedSessionId = Uri.encodeComponent(resolvedSessionId);
+    final response = await _client.postJson(
+      '/conversations/sessions/$encodedSessionId/chat',
+      payload,
+      withAuth: true,
+    );
+
+    final data = response['data'] is Map<String, dynamic>
+        ? response['data'] as Map<String, dynamic>
+        : <String, dynamic>{};
+    final userJson = data['userMessage'] is Map<String, dynamic>
+        ? data['userMessage'] as Map<String, dynamic>
+        : <String, dynamic>{};
+    final assistantJson = data['assistantMessage'] is Map<String, dynamic>
+        ? data['assistantMessage'] as Map<String, dynamic>
+        : <String, dynamic>{};
+
+    return SessionChatResult(
+      sessionId: (data['sessionId'] as String?)?.trim() ?? resolvedSessionId,
+      robotId: (data['robotId'] as String?)?.trim() ?? '',
+      userMessage: ChatMessage.fromJson(userJson),
+      assistantMessage: ChatMessage.fromJson(assistantJson),
+      provider: (data['provider'] as String?)?.trim(),
+      model: (data['model'] as String?)?.trim(),
+    );
+  }
+
   List<Chat> _mapChats(dynamic raw) {
     if (raw is List) {
       return raw
@@ -101,4 +150,22 @@ class ChatMessagesPage {
   final List<ChatMessage> items;
   final String? nextCursor;
   final bool hasMore;
+}
+
+class SessionChatResult {
+  const SessionChatResult({
+    required this.sessionId,
+    required this.robotId,
+    required this.userMessage,
+    required this.assistantMessage,
+    this.provider,
+    this.model,
+  });
+
+  final String sessionId;
+  final String robotId;
+  final ChatMessage userMessage;
+  final ChatMessage assistantMessage;
+  final String? provider;
+  final String? model;
 }

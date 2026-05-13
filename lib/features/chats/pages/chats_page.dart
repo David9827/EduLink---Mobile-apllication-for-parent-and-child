@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -33,11 +35,16 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
   final Color selectedCardBorder = const Color(0xFFBFDBFE);
 
   final ScrollController _messagesScrollController = ScrollController();
+  final TextEditingController _messageController = TextEditingController();
+  final FocusNode _messageFocusNode = FocusNode();
   bool _isAnchoredLoadMoreRunning = false;
   bool _isRefreshingLatest = false;
+  bool _isLatestRefreshRunning = false;
+  bool _isSendingMessage = false;
 
   bool _showRobotList = true;
   AnimationController? _latestRefreshSpinController;
+  Timer? _latestMessagesTimer;
 
   AnimationController get _spinController {
     return _latestRefreshSpinController ??= AnimationController(
@@ -58,7 +65,10 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
 
   @override
   void dispose() {
+    _stopAutoRefreshLatestMessages();
     _latestRefreshSpinController?.dispose();
+    _messageController.dispose();
+    _messageFocusNode.dispose();
     _messagesScrollController..removeListener(_onMessagesScroll)..dispose();
     super.dispose();
   }
@@ -74,13 +84,20 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
     await _refreshLatestMessages(robotId: robotId);
   }
 
-  Future<void> _refreshLatestMessages({String? robotId}) async {
+  Future<void> _refreshLatestMessages({
+    String? robotId,
+    bool showIndicator = true,
+    bool scrollToLatest = true,
+  }) async {
     final resolvedRobotId = robotId ?? context.read<RobotsProvider>().selectedRobotId;
     if (resolvedRobotId == null || resolvedRobotId.isEmpty) return;
-    if (_isRefreshingLatest) return;
+    if (_isLatestRefreshRunning) return;
+    _isLatestRefreshRunning = true;
 
-    setState(() => _isRefreshingLatest = true);
-    _spinController.repeat();
+    if (showIndicator && mounted) {
+      setState(() => _isRefreshingLatest = true);
+      _spinController.repeat();
+    }
 
     try {
       await context.read<ChatsProvider>().loadMessages(
@@ -89,15 +106,59 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
         reset: true,
       );
     } finally {
+      _isLatestRefreshRunning = false;
       if (mounted) {
-        setState(() => _isRefreshingLatest = false);
-        _spinController.stop();
-        _spinController.reset();
-        if (_messagesScrollController.hasClients) {
+        if (showIndicator) {
+          setState(() => _isRefreshingLatest = false);
+          _spinController.stop();
+          _spinController.reset();
+        }
+        if (scrollToLatest && _messagesScrollController.hasClients) {
           _messagesScrollController.jumpTo(0);
         }
       }
     }
+  }
+
+  void _startAutoRefreshLatestMessages() {
+    _latestMessagesTimer?.cancel();
+    _latestMessagesTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted || _showRobotList) return;
+      _refreshLatestMessages(showIndicator: false, scrollToLatest: false);
+    });
+  }
+
+  void _stopAutoRefreshLatestMessages() {
+    _latestMessagesTimer?.cancel();
+    _latestMessagesTimer = null;
+  }
+
+  Future<void> _sendCurrentMessage() async {
+    if (_isSendingMessage) return;
+    final message = _messageController.text.trim();
+    if (message.isEmpty) return;
+
+    setState(() => _isSendingMessage = true);
+    final chatsProvider = context.read<ChatsProvider>();
+    final sent = await chatsProvider.sendChatMessage(
+      message: message,
+      emotion: 'NEUTRAL',
+    );
+
+    if (!mounted) return;
+    setState(() => _isSendingMessage = false);
+
+    if (sent) {
+      _messageController.clear();
+      _messageFocusNode.requestFocus();
+      if (_messagesScrollController.hasClients) {
+        _messagesScrollController.jumpTo(0);
+      }
+      return;
+    }
+
+    final error = chatsProvider.error ?? 'Failed to send message';
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
   }
 
   void _onMessagesScroll() {
@@ -264,6 +325,7 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
                 await _loadMessages();
                 if (!mounted) return;
                 setState(() => _showRobotList = false);
+                _startAutoRefreshLatestMessages();
               },
             );
           },
@@ -388,7 +450,10 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
       elevation: 0,
       leading: IconButton(
         icon: const Icon(Iconsax.arrow_left_2, color: Colors.black87),
-        onPressed: () => setState(() => _showRobotList = true),
+        onPressed: () {
+          _stopAutoRefreshLatestMessages();
+          setState(() => _showRobotList = true);
+        },
       ),
       title: Row(
         children: [
@@ -447,15 +512,24 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(color: bgLightGrey, borderRadius: BorderRadius.circular(24)),
-              child: const TextField(
-                decoration: InputDecoration(hintText: 'Type message...', border: InputBorder.none),
+              child: TextField(
+                controller: _messageController,
+                focusNode: _messageFocusNode,
+                textInputAction: TextInputAction.send,
+                onSubmitted: (_) => _sendCurrentMessage(),
+                decoration: const InputDecoration(hintText: 'Type message...', border: InputBorder.none),
               ),
             ),
           ),
           const SizedBox(width: 12),
           CircleAvatar(
             backgroundColor: primaryBlue,
-            child: IconButton(icon: const Icon(Iconsax.send_1, color: Colors.white, size: 20), onPressed: () {}),
+            child: IconButton(
+              icon: _isSendingMessage
+                  ? const CupertinoActivityIndicator(color: Colors.white, radius: 10)
+                  : const Icon(Iconsax.send_1, color: Colors.white, size: 20),
+              onPressed: _isSendingMessage ? null : _sendCurrentMessage,
+            ),
           ),
         ],
       ),
