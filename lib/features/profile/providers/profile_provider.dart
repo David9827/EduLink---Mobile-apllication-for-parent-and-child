@@ -38,6 +38,51 @@ class ProfilesProvider extends ChangeNotifier {
     }
   }
 
+  Future<bool> updateProfile({
+    required String fullName,
+    required String email,
+    required String phone,
+    required String role,
+    required String bio,
+    required bool active,
+  }) async {
+    _error = null;
+    notifyListeners();
+
+    try {
+      final updated = await _service.updateProfile(
+        fullName: fullName,
+        email: email,
+        phone: phone,
+        role: role,
+        bio: bio,
+        active: active,
+      );
+      if (updated != null) {
+        _profile = updated;
+      } else if (_profile != null) {
+        _profile = _profile!.copyWith(
+          fullName: fullName,
+          email: email,
+          phone: phone,
+          role: role,
+          bio: bio,
+          active: active,
+        );
+      }
+      notifyListeners();
+      return true;
+    } on ApiException catch (error) {
+      _error = error.userFacingMessage;
+      notifyListeners();
+      return false;
+    } catch (error) {
+      _error = 'Unexpected error: $error';
+      notifyListeners();
+      return false;
+    }
+  }
+
   void _setLoading(bool value) {
     _isLoading = value;
     notifyListeners();

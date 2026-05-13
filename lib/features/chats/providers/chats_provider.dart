@@ -93,6 +93,51 @@ class ChatsProvider extends ChangeNotifier {
     _setLoading(false);
   }
 
+  Future<void> refreshLatestMessages({
+    required String robotId,
+    int size = _defaultMessagePageSize,
+  }) async {
+    if (_activeRobotId != robotId || _messages.isEmpty) {
+      await loadMessages(robotId: robotId, size: size, reset: true);
+      return;
+    }
+
+    try {
+      final fetchedPage = await _service.fetchMessages(
+        robotId: robotId,
+        cursor: null,
+        limit: size,
+      );
+      final previousMessages = _messages;
+      final mergedMessages = _normalizeMessages(<ChatMessage>[
+        ..._messages,
+        ...fetchedPage.items,
+      ]);
+      final previousSessionId = _activeSessionId;
+      _activeSessionId = _pickSessionId(mergedMessages) ?? _activeSessionId;
+      _messages = mergedMessages;
+
+      final shouldUpdatePaging = _nextCursor == null;
+      if (shouldUpdatePaging) {
+        final newCursor = _normalizeCursor(fetchedPage.nextCursor);
+        _nextCursor = newCursor;
+        _hasMoreMessages = fetchedPage.hasMore && newCursor != null;
+      }
+
+      final messagesChanged = !_isSameMessageList(previousMessages, mergedMessages);
+      final sessionChanged = previousSessionId != _activeSessionId;
+      if (messagesChanged || sessionChanged) {
+        notifyListeners();
+      }
+    } on ApiException catch (error) {
+      _error = error.userFacingMessage;
+      notifyListeners();
+    } catch (error) {
+      _error = 'Unexpected error: $error';
+      notifyListeners();
+    }
+  }
+
   Future<void> loadMoreMessages({
     required String robotId,
     int size = _defaultMessagePageSize,
@@ -267,6 +312,28 @@ class ChatsProvider extends ChangeNotifier {
       }
     }
     return null;
+  }
+
+  bool _isSameMessageList(List<ChatMessage> before, List<ChatMessage> after) {
+    if (identical(before, after)) {
+      return true;
+    }
+    if (before.length != after.length) {
+      return false;
+    }
+    for (var i = 0; i < before.length; i++) {
+      final left = before[i];
+      final right = after[i];
+      if (left.id != right.id ||
+          left.sessionId != right.sessionId ||
+          left.content != right.content ||
+          left.role != right.role ||
+          left.emotion != right.emotion ||
+          left.createdAt != right.createdAt) {
+        return false;
+      }
+    }
+    return true;
   }
 
   bool _isInvalidCursor(ApiException error) {

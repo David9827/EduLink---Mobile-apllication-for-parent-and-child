@@ -100,11 +100,19 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
     }
 
     try {
-      await context.read<ChatsProvider>().loadMessages(
-        robotId: resolvedRobotId,
-        size: _pageSize,
-        reset: true,
-      );
+      final chatsProvider = context.read<ChatsProvider>();
+      if (showIndicator) {
+        await chatsProvider.loadMessages(
+          robotId: resolvedRobotId,
+          size: _pageSize,
+          reset: true,
+        );
+      } else {
+        await chatsProvider.refreshLatestMessages(
+          robotId: resolvedRobotId,
+          size: _pageSize,
+        );
+      }
     } finally {
       _isLatestRefreshRunning = false;
       if (mounted) {

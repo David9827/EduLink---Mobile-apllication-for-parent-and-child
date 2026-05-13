@@ -23,6 +23,32 @@ class Profile {
   final String createdAt;
   final String updatedAt;
 
+  Profile copyWith({
+    String? id,
+    String? email,
+    String? phone,
+    String? fullName,
+    String? bio,
+    String? role,
+    String? avatarUrl,
+    bool? active,
+    String? createdAt,
+    String? updatedAt,
+  }) {
+    return Profile(
+      id: id ?? this.id,
+      email: email ?? this.email,
+      phone: phone ?? this.phone,
+      fullName: fullName ?? this.fullName,
+      bio: bio ?? this.bio,
+      role: role ?? this.role,
+      avatarUrl: avatarUrl ?? this.avatarUrl,
+      active: active ?? this.active,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
   factory Profile.fromJson(Map<String, dynamic> json) {
     return Profile(
       id: json['id'] as String? ?? '',

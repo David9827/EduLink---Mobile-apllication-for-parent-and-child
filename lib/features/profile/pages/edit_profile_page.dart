@@ -115,10 +115,32 @@ class _EditProfilePageState extends State<EditProfilePage> {
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isSaving = true);
-    await Future<void>.delayed(const Duration(milliseconds: 800));
+    final provider = context.read<ProfilesProvider>();
+    final success = await provider.updateProfile(
+      fullName: _fullNameController.text.trim(),
+      email: _emailController.text.trim(),
+      phone: _phoneController.text.trim(),
+      role: _roleController.text.trim(),
+      bio: _bioController.text.trim(),
+      active: _isActive,
+    );
     if (!mounted) return;
     setState(() => _isSaving = false);
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile updated (UI only).'), backgroundColor: Colors.green));
+    if (success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Profile updated successfully.'),
+          backgroundColor: Colors.green,
+        ),
+      );
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(provider.error ?? 'Failed to update profile.'),
+        backgroundColor: Colors.redAccent,
+      ),
+    );
   }
 
   Future<void> _changePassword() async {
