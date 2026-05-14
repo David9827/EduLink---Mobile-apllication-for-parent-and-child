@@ -157,7 +157,7 @@ class _AddStoryPageState extends State<AddStoryPage> {
           title: 'Phân loại & Hình ảnh',
           child: Column(
             children: [
-              _buildModernField(controller: _topicIdController, label: 'Topic ID', icon: Iconsax.category),
+              _buildModernField(controller: _topicIdController, label: 'Chọn Topic', icon: Iconsax.category, isRequired: false),
               _buildModernField(controller: _imgUrlController, label: 'Đường dẫn ảnh bìa (URL)', icon: Iconsax.image),
             ],
           ),
@@ -219,14 +219,23 @@ class _AddStoryPageState extends State<AddStoryPage> {
     );
   }
 
-  Widget _buildModernField({required TextEditingController controller, required String label, required IconData icon, bool isNumber = false}) {
+  Widget _buildModernField({
+    required TextEditingController controller,
+    required String label,
+    required IconData icon,
+    bool isNumber = false,
+    bool isRequired = true,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: TextFormField(
         controller: controller,
         keyboardType: isNumber ? TextInputType.number : TextInputType.text,
         decoration: _modernInputDeco(label, icon),
-        validator: (v) => v!.isEmpty ? 'Bắt buộc' : null,
+        validator: (v) {
+          if (!isRequired) return null;
+          return v!.isEmpty ? 'Bắt buộc' : null;
+        },
       ),
     );
   }
@@ -275,11 +284,12 @@ class _AddStoryPageState extends State<AddStoryPage> {
     setState(() { _isSubmitting = true; _error = null; });
     try {
       final maxSegmentChars = int.tryParse(_maxSegmentCharsController.text) ?? 240;
+      final topicId = _topicIdController.text.trim().isEmpty ? null : _topicIdController.text.trim();
       if (widget.draft == null) {
         await _service.createStory(
           title: _titleController.text.trim(),
           content: _contentController.text.trim(),
-          topicId: _topicIdController.text.trim(),
+          topicId: topicId,
           minAge: int.parse(_minAgeController.text.trim()),
           maxAge: int.parse(_maxAgeController.text.trim()),
           imgUrl: _imgUrlController.text.trim(),
@@ -291,7 +301,7 @@ class _AddStoryPageState extends State<AddStoryPage> {
           storyId: widget.draft!.id,
           title: _titleController.text.trim(),
           content: _contentController.text.trim(),
-          topicId: _topicIdController.text.trim(),
+          topicId: topicId,
           minAge: int.parse(_minAgeController.text.trim()),
           maxAge: int.parse(_maxAgeController.text.trim()),
           imgUrl: _imgUrlController.text.trim(),

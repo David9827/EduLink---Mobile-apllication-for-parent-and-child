@@ -92,7 +92,7 @@ class BooksService {
   Future<void> createStory({
     required String title,
     required String content,
-    required String topicId,
+    required String? topicId,
     required int minAge,
     required int maxAge,
     required String imgUrl,
@@ -118,7 +118,7 @@ class BooksService {
     required String storyId,
     required String title,
     required String content,
-    required String topicId,
+    required String? topicId,
     required int minAge,
     required int maxAge,
     required String imgUrl,

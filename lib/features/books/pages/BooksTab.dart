@@ -173,7 +173,7 @@ class _BooksTabState extends State<BooksTab> {
             const SizedBox(height: 55),
             Wrap(
               alignment: WrapAlignment.center,
-              spacing: 12,
+              spacing: 8,
               runSpacing: 8,
               children: [
                 _buildFilterButton('All', _selectedAgeFilter == 0, () {
