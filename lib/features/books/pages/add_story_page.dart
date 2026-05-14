@@ -158,7 +158,7 @@ class _AddStoryPageState extends State<AddStoryPage> {
           child: Column(
             children: [
               _buildModernField(controller: _topicIdController, label: 'Chọn Topic', icon: Iconsax.category, isRequired: false),
-              _buildModernField(controller: _imgUrlController, label: 'Đường dẫn ảnh bìa (URL)', icon: Iconsax.image),
+              _buildModernField(controller: _imgUrlController, label: 'Đường dẫn ảnh bìa (URL)', icon: Iconsax.image, isRequired: false),
             ],
           ),
         ),
@@ -285,6 +285,7 @@ class _AddStoryPageState extends State<AddStoryPage> {
     try {
       final maxSegmentChars = int.tryParse(_maxSegmentCharsController.text) ?? 240;
       final topicId = _topicIdController.text.trim().isEmpty ? null : _topicIdController.text.trim();
+      final imgUrl = _imgUrlController.text.trim().isEmpty ? null : _imgUrlController.text.trim();
       if (widget.draft == null) {
         await _service.createStory(
           title: _titleController.text.trim(),
@@ -292,7 +293,7 @@ class _AddStoryPageState extends State<AddStoryPage> {
           topicId: topicId,
           minAge: int.parse(_minAgeController.text.trim()),
           maxAge: int.parse(_maxAgeController.text.trim()),
-          imgUrl: _imgUrlController.text.trim(),
+          imgUrl: imgUrl,
           status: _status,
           maxSegmentChars: maxSegmentChars,
         );
@@ -304,7 +305,7 @@ class _AddStoryPageState extends State<AddStoryPage> {
           topicId: topicId,
           minAge: int.parse(_minAgeController.text.trim()),
           maxAge: int.parse(_maxAgeController.text.trim()),
-          imgUrl: _imgUrlController.text.trim(),
+          imgUrl: imgUrl,
           status: _status,
           maxSegmentChars: maxSegmentChars,
         );

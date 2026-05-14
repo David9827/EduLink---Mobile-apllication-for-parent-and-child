@@ -95,7 +95,7 @@ class BooksService {
     required String? topicId,
     required int minAge,
     required int maxAge,
-    required String imgUrl,
+    required String? imgUrl,
     required String status,
     required int maxSegmentChars,
   }) async {
@@ -121,7 +121,7 @@ class BooksService {
     required String? topicId,
     required int minAge,
     required int maxAge,
-    required String imgUrl,
+    required String? imgUrl,
     required String status,
     required int maxSegmentChars,
   }) async {
