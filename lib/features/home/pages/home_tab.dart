@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../../core/services/api_client.dart';
 import '../../../shared/widgets/retry_error_state.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../chats/pages/chats_page.dart';
 import '../models/child_profile.dart';
 import '../models/robot.dart';
 import '../providers/children_provider.dart';
@@ -281,6 +282,30 @@ class _HomeTabState extends State<HomeTab> {
     });
   }
 
+  Future<void> _openHistoryForSelectedRobot() async {
+    final robotsProvider = context.read<RobotsProvider>();
+    var selectedRobotId = robotsProvider.selectedRobotId;
+
+    if (selectedRobotId == null || selectedRobotId.isEmpty) {
+      await robotsProvider.loadRobots();
+      selectedRobotId = robotsProvider.selectedRobotId;
+    }
+
+    if (!mounted) return;
+    if (selectedRobotId == null || selectedRobotId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please select a robot first')),
+      );
+      return;
+    }
+
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ChatsTab(openRobotId: selectedRobotId),
+      ),
+    );
+  }
+
   void _showChildPreview(BuildContext context, ChildProfile child) {
     final user = context.read<AuthProvider>().currentUser;
     final renderBox = _childBoxKey.currentContext?.findRenderObject() as RenderBox?;
@@ -449,10 +474,11 @@ class _HomeTabState extends State<HomeTab> {
               final birthDateYmd = '$y-$m-$d';
 
               try {
+                final avatarUrl = avatarController.text.trim().isEmpty ? null : avatarController.text.trim();
                 await this.context.read<ChildrenProvider>().createChild(
                   name: nameController.text.trim(),
                   birthDate: birthDateYmd,
-                  avatarUrl: avatarController.text.trim(),
+                  avatarUrl: avatarUrl,
                 );
                 if (!mounted || !sheetContext.mounted) return;
                 Navigator.of(sheetContext).pop();
@@ -563,10 +589,9 @@ class _HomeTabState extends State<HomeTab> {
                               icon: Icons.image_outlined,
                               keyboardType: TextInputType.url,
                               validator: (value) {
-                                if (value == null || value.trim().isEmpty) {
-                                  return 'Avatar URL is required';
-                                }
-                                final uri = Uri.tryParse(value.trim());
+                                final trimmed = value?.trim() ?? '';
+                                if (trimmed.isEmpty) return null;
+                                final uri = Uri.tryParse(trimmed);
                                 if (uri == null || (!uri.hasScheme || !uri.hasAuthority)) {
                                   return 'Avatar URL is invalid';
                                 }
@@ -679,10 +704,11 @@ class _HomeTabState extends State<HomeTab> {
               setModalState(() => isSubmitting = true);
 
               try {
+                final imgUrl = imageController.text.trim().isEmpty ? null : imageController.text.trim();
                 await this.context.read<RobotsProvider>().createRobot(
                   name: nameController.text.trim(),
                   deviceKey: deviceKeyController.text.trim(),
-                  imgUrl: imageController.text.trim(),
+                  imgUrl: imgUrl,
                   volume: int.parse(volumeController.text.trim()),
                 );
                 if (!mounted || !sheetContext.mounted) return;
@@ -804,10 +830,9 @@ class _HomeTabState extends State<HomeTab> {
                               icon: Icons.image_outlined,
                               keyboardType: TextInputType.url,
                               validator: (value) {
-                                if (value == null || value.trim().isEmpty) {
-                                  return 'Image URL is required';
-                                }
-                                final uri = Uri.tryParse(value.trim());
+                                final trimmed = value?.trim() ?? '';
+                                if (trimmed.isEmpty) return null;
+                                final uri = Uri.tryParse(trimmed);
                                 if (uri == null || (!uri.hasScheme || !uri.hasAuthority)) {
                                   return 'Image URL is invalid';
                                 }
@@ -927,7 +952,7 @@ class _HomeTabState extends State<HomeTab> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        _buildCategoryItem(Iconsax.book_saved, 'History'),
+        _buildCategoryItem(Iconsax.book_saved, 'History', onTap: _openHistoryForSelectedRobot),
         _buildCategoryItem(
           Icons.person_add_alt_1,
           'Child',

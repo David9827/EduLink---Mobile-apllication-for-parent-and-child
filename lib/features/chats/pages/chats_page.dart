@@ -12,8 +12,9 @@ import '../../home/models/robot.dart';
 import 'package:flutter/cupertino.dart';
 
 class ChatsTab extends StatefulWidget {
-  const ChatsTab({super.key});
+  const ChatsTab({super.key, this.openRobotId});
   static const String routeName = '/chats';
+  final String? openRobotId;
   @override
   State<ChatsTab> createState() => _ChatsTabState();
 }
@@ -57,9 +58,10 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
   void initState() {
     super.initState();
     _messagesScrollController.addListener(_onMessagesScroll);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      context.read<RobotsProvider>().loadRobots();
+      await context.read<RobotsProvider>().loadRobots();
+      await _openRequestedRobotChat();
     });
   }
 
@@ -82,6 +84,30 @@ class _ChatsTabState extends State<ChatsTab> with SingleTickerProviderStateMixin
     final robotId = robots.selectedRobotId;
     if (robotId == null || robotId.isEmpty) return;
     await _refreshLatestMessages(robotId: robotId);
+  }
+
+  Future<void> _openRequestedRobotChat() async {
+    final requestedRobotId = widget.openRobotId?.trim();
+    if (requestedRobotId == null || requestedRobotId.isEmpty) {
+      return;
+    }
+
+    final robotsProvider = context.read<RobotsProvider>();
+    final targetRobot = robotsProvider.robots.cast<Robot?>().firstWhere(
+          (robot) => robot?.id == requestedRobotId,
+          orElse: () => null,
+        );
+
+    if (targetRobot != null) {
+      robotsProvider.selectRobot(targetRobot);
+    } else {
+      return;
+    }
+
+    await _loadMessages();
+    if (!mounted) return;
+    setState(() => _showRobotList = false);
+    _startAutoRefreshLatestMessages();
   }
 
   Future<void> _refreshLatestMessages({

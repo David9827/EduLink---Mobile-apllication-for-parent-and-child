@@ -35,7 +35,7 @@ class ChildrenProvider extends ChangeNotifier {
   Future<void> createChild({
     required String name,
     required String birthDate,
-    required String avatarUrl,
+    required String? avatarUrl,
   }) async {
     await _service.createChild(
       name: name,

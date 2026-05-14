@@ -28,7 +28,7 @@ class RobotService {
   Future<void> createRobot({
     required String name,
     required String deviceKey,
-    required String imgUrl,
+    required String? imgUrl,
     required int volume,
   }) async {
     await _client.postJson('/users/me/robots', {
