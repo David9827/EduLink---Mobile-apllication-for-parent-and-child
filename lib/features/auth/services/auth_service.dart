@@ -51,9 +51,13 @@ class AuthService {
         withAuth: true,
       );
     } finally {
-      await _storage.removeString(AppConstants.accessTokenKey);
-      await _storage.removeString(AppConstants.refreshTokenKey);
+      await clearStoredSession();
     }
+  }
+
+  Future<void> clearStoredSession() async {
+    await _storage.removeString(AppConstants.accessTokenKey);
+    await _storage.removeString(AppConstants.refreshTokenKey);
   }
 
   Future<void> signUp({

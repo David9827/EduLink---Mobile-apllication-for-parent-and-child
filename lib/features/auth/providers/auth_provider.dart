@@ -28,7 +28,9 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _isAuthenticated = await _service.hasStoredSession();
+      await _service.clearStoredSession();
+      _currentUser = null;
+      _isAuthenticated = false;
     } finally {
       _isInitialized = true;
       _isLoading = false;

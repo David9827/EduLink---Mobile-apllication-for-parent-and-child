@@ -106,7 +106,7 @@ class _BooksTabState extends State<BooksTab> {
                           CircleAvatar(
                             radius: 18,
                             backgroundColor: Colors.white.withOpacity(0.5),
-                            backgroundImage: const NetworkImage('https://i.pravatar.cc/150?img=32'),
+                            backgroundImage: const NetworkImage('https://github.com/user-attachments/assets/4c1011f9-cf29-4bbd-acad-1404b8179685'),
                           ),
                         ],
                       ),
